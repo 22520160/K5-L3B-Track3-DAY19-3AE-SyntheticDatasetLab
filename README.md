@@ -1,6 +1,6 @@
 # LAB 19 · Text-to-SQL trên SQLite nhỏ: environment có verifier và dataset đã lọc
 
-Nhóm `TODO(TenNhom)` · lớp L3B · thành viên và phần việc: [TEAM.md](TEAM.md) · đề bài: [LAB.md](LAB.md)
+Nhóm `3AE` · lớp L3B · thành viên và phần việc: [TEAM.md](TEAM.md) · đề bài: [LAB.md](LAB.md)
 
 <!--
 CÁCH ĐIỀN: mọi chỗ TODO(...) phải thay hết trước khi nộp (tìm bằng: grep -n TODO README.md).

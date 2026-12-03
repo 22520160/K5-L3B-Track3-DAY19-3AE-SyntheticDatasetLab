@@ -6,7 +6,7 @@ Hai phần: **environment** (task + verifier) và **dataset** (sinh → chấm �
 
 ## Thông tin nhóm
 
-- Tên nhóm (`TenNhom`, không dấu, không khoảng trắng): `TODO`
+- Tên nhóm (`TenNhom`, không dấu, không khoảng trắng): `3AE`
 - Lớp: `L3B`
 - Nơi nộp (repo, notebook hoặc thư mục; hình thức tự do, miễn người khác mở ra và hiểu được): https://github.com/22520160/K5-L3B-Track3-DAY19-3AE-SyntheticDatasetLab
 - Task nhóm chọn: Text-to-SQL trên SQLite nhỏ. Model nhận schema + câu hỏi, trả về một câu SQL; verifier chạy SQL trên hai snapshot DB (cùng schema, khác dữ liệu) và so kết quả với SQL đáp án.
