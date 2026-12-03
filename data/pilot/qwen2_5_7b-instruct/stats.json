@@ -1,0 +1,50 @@
+{
+  "raw_file": "data/pilot/raw_qwen2_5_7b-instruct.jsonl",
+  "verifier_version": "v0-stub",
+  "config": {
+    "models": [
+      "qwen2.5:7b-instruct"
+    ],
+    "temperatures": [
+      0.8
+    ],
+    "k_per_task": [
+      4
+    ],
+    "seed_min": 0,
+    "seed_max": 9
+  },
+  "funnel": {
+    "generated": 40,
+    "sql_extracted": 40,
+    "pass": 40,
+    "kept_after_dedupe": 13,
+    "rejected_samples_saved": 0
+  },
+  "model_call_errors_not_in_raw": 1,
+  "by_model": {
+    "qwen2.5:7b-instruct": {
+      "attempts": 40,
+      "sql_extracted": 40,
+      "pass": 40,
+      "pass_rate": 1.0,
+      "tasks": 10,
+      "tasks_all_pass": 10,
+      "tasks_all_fail": 0,
+      "tasks_mixed_pass_fail": 0,
+      "fail_reasons": {},
+      "by_level": {
+        "2": {
+          "attempts": 16,
+          "pass": 16,
+          "pass_rate": 1.0
+        },
+        "3": {
+          "attempts": 24,
+          "pass": 24,
+          "pass_rate": 1.0
+        }
+      }
+    }
+  }
+}

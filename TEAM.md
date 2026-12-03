@@ -6,10 +6,10 @@ Hai phần: **environment** (task + verifier) và **dataset** (sinh → chấm �
 
 ## Thông tin nhóm
 
-- Tên nhóm (`TenNhom`, không dấu, không khoảng trắng):
-- Lớp: `L3A` / `L3B`
-- Nơi nộp (repo, notebook hoặc thư mục; hình thức tự do, miễn người khác mở ra và hiểu được):
-- Task nhóm chọn:
+- Tên nhóm (`TenNhom`, không dấu, không khoảng trắng): `TODO`
+- Lớp: `L3B`
+- Nơi nộp (repo, notebook hoặc thư mục; hình thức tự do, miễn người khác mở ra và hiểu được): https://github.com/22520160/K5-L3B-Track3-DAY19-3AE-SyntheticDatasetLab
+- Task nhóm chọn: Text-to-SQL trên SQLite nhỏ. Model nhận schema + câu hỏi, trả về một câu SQL; verifier chạy SQL trên hai snapshot DB (cùng schema, khác dữ liệu) và so kết quả với SQL đáp án.
 
 ## Thành viên
 
@@ -23,24 +23,61 @@ Vai do nhóm tự chia theo hai phần của lab:
 
 | STT | Họ và tên | MSSV | Vai |
 | --: | --------- | ---- | --- |
-|   1 |           |      |     |
-|   2 |           |      |     |
-|   3 |           |      |     |
+|   1 | Hoàng Xuân Lĩnh | 2A202604017 | Environment |
+|   2 | Phạm Lê Chuẩn | 2A202603784 | Verifier |
+|   3 | Ngô Chí Vĩnh | 2A202603724 | Dataset và README |
 
 ## Cá nhân
 
 Mỗi thành viên tự viết một mục bên dưới (chép mẫu, đổi tiêu đề thành họ tên không dấu và MSSV, ví dụ `## NguyenVanAn-20241234`).
 
-## HoVaTen-MSSV
+## HoangXuanLinh-2A202604017
 
 ### Phần việc phụ trách
 
-Phần 1 (environment, verifier) hay phần 2 (sinh, chấm, lọc), và file nào.
+TODO (Lĩnh tự viết): Phần 1 · environment: `env.py`, `tasks.py`, `tests/test_env.py`, `tests/golden_tasks.json`.
 
 ### Đóng góp cụ thể
 
-Task làm gì và verifier kiểm điều kiện nào. Ca đã thử lừa: verifier chấm gì, vá thế nào nếu lách được. Nếu phụ trách dataset: sinh bao nhiêu, giữ bao nhiêu, vì sao loại. Nếu dùng AI coding assistant, ghi một dòng ở đây và trong README.
+TODO
 
 ### Bằng chứng
 
-Đường dẫn file hoặc mã commit. Một lệnh hoặc một lần chạy người khác tính lại được (số sinh, số giữ, số loại). Phần chưa chạy: ghi đúng tình trạng trong mục này và trong README.
+TODO
+
+## PhamLeChuan-2A202603784
+
+### Phần việc phụ trách
+
+TODO (Chuẩn tự viết): Phần 1 · verifier: `verifier.py`, `redteam.py`.
+
+### Đóng góp cụ thể
+
+TODO
+
+### Bằng chứng
+
+TODO
+
+## NgoChiVinh-2A202603724
+
+### Phần việc phụ trách
+
+Phần 2 (sinh, chấm, lọc) và README: `generate.py`, `score.py`, `report.py`, `review_sample.py`, `pilot.sh`, `run_all.sh`, `README.md`, thư mục `data/`.
+Ban đầu đặt `env.py` / `verifier.py` bản tạm để pipeline chạy được sớm; Lĩnh và Chuẩn đã/sẽ thay bằng bản thật.
+
+### Đóng góp cụ thể
+
+- `generate.py`: gọi model qua Ollama (local), mỗi task `k` lượt, ghi `data/raw.jsonl` gồm prompt, output, SQL tách được, model, temperature, seed sinh (`seed*1000+attempt`). Sinh tách khỏi chấm: đổi verifier chỉ cần chấm lại, không gọi model lại. Lỗi gọi model ghi ra file riêng và được chạy lại, không trộn vào dữ liệu.
+- `score.py`: chấm từng lượt bằng `verifier.verify`, dedupe mẫu PASS (cùng task + cùng SQL đã chuẩn hoá) → `kept.jsonl`, giữ vài mẫu FAIL mỗi mã lý do → `rejected_samples.jsonl`, mọi số liệu → `stats.json`.
+- `report.py`: sinh đoạn số liệu cho README từ `stats.json` (không gõ tay số), so sánh verifier cũ → mới, kết quả chấm tay.
+- Chạy thử chọn model (seed 0–9, 4 lượt/task, temperature 0.8, verifier tạm `v0-stub`): `qwen2.5:1.5b-instruct` PASS 31/40, có 4/10 task vừa PASS vừa FAIL; `qwen2.5:7b-instruct` PASS 40/40, không task nào có FAIL → chọn 1.5b.
+- Chạy đầy đủ: seed 0–39, 4 lượt/task (160 lượt), `qwen2.5:1.5b-instruct`. Số sinh / giữ / loại: TODO (cập nhật từ `data/stats.json` sau khi chấm bằng verifier cuối).
+- Dùng AI coding assistant (Claude Code) hỗ trợ viết `generate.py`, `score.py`, `report.py`, `review_sample.py`, `pilot.sh`; đã đọc, chạy thử và giải thích được logic.
+
+### Bằng chứng
+
+- Commit: `135b17a` (pipeline sinh/chấm), `39b1f53` (README khung, `report.py`, `pilot.sh`).
+- Chạy thử: `bash pilot.sh` → `data/pilot/*/stats.json`.
+- Chạy lại toàn bộ: `bash run_all.sh` → `data/stats.json`; in số liệu: `python report.py`.
+- Phần chưa xong tại thời điểm viết: TODO (ghi đúng tình trạng lúc nộp).
