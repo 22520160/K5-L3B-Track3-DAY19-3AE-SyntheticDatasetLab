@@ -1,0 +1,281 @@
+
+  </div></div>
+</section>
+</div>
+
+<div class="search" id="search" role="dialog" aria-label="Tìm">
+  <div class="box"><input id="q" type="search" placeholder="Tìm: verifier, exploit, dedupe, Ollama, README…" autocomplete="off">
+    <ul id="qres"></ul><div class="hint"><kbd>↑</kbd> <kbd>↓</kbd> chọn · <kbd>Enter</kbd> mở · <kbd>Esc</kbd> đóng</div></div>
+</div>
+
+<script>
+(function(){
+"use strict";
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const NS="http://www.w3.org/2000/svg";
+const store={get(k,d){try{const v=localStorage.getItem("n19g:"+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem("n19g:"+k,JSON.stringify(v))}catch(e){}}};
+function el(tag,attrs,parent,text){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;if(parent)parent.appendChild(e);return e}
+function h(html){const t=document.createElement("template");t.innerHTML=html.trim();return t.content.firstElementChild}
+function rng(seed){let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
+const fmt=(x,d=2)=>Number.isFinite(x)?x.toFixed(d):"–";
+
+/* ================= shell ================= */
+const boards=$$(".board"), toc=$("#toc"); let cur=0;
+const seen=new Set(store.get("seen",[]));
+let lastGroup="";
+boards.forEach((b,i)=>{
+  if(b.dataset.group!==lastGroup){lastGroup=b.dataset.group;toc.appendChild(h(`<h6>${lastGroup}</h6>`))}
+  const a=h(`<a href="#${b.id}"><i style="background:var(--${b.dataset.sec});color:var(--${b.dataset.sec})"></i><span>${b.dataset.title}</span></a>`);
+  a.addEventListener("click",e=>{e.preventDefault();show(i);$("#rail").classList.remove("open")});
+  toc.appendChild(a);b._a=a;
+});
+function show(i,push=true){
+  i=Math.max(0,Math.min(boards.length-1,i));
+  if(document.activeElement&&boards[cur].contains(document.activeElement))document.activeElement.blur();
+  boards[cur].classList.remove("on");boards[cur]._a.classList.remove("on");
+  cur=i;const b=boards[i];b.classList.add("on");b._a.classList.add("on");b._a.scrollIntoView({block:"nearest"});
+  seen.add(b.id);store.set("seen",[...seen]);boards.forEach(x=>x._a.classList.toggle("seen",seen.has(x.id)&&x!==b));
+  $("#crumb").textContent=b.dataset.group+" · "+b.dataset.title;
+  $("#count").textContent=(i+1)+" / "+boards.length;
+  const bar=$("#progbar");bar.style.width=((i+1)/boards.length*100)+"%";bar.style.setProperty("--cur",`var(--${b.dataset.sec})`);bar.style.background=`var(--${b.dataset.sec})`;
+  if(push)history.replaceState(null,"","#"+b.id);
+  document.title="N19 Lab Copilot · "+b.dataset.title;
+  if(b._onShow)b._onShow();
+}
+function go(id){const i=boards.findIndex(b=>b.id===id);if(i>=0)show(i)}
+document.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g){e.preventDefault();go(g.dataset.go)}});
+$("#prev").onclick=()=>show(cur-1);$("#next").onclick=()=>show(cur+1);
+$("#menu").onclick=()=>$("#rail").classList.toggle("open");
+const typing=t=>t&&(t.tagName==="INPUT"&&t.type!=="range"&&t.type!=="checkbox"||t.tagName==="TEXTAREA");
+document.addEventListener("keydown",e=>{
+  if($("#search").classList.contains("on"))return;
+  if(typing(e.target))return;
+  if(e.metaKey||e.ctrlKey||e.altKey)return;
+  if(e.target.type==="range"&&(e.key==="ArrowLeft"||e.key==="ArrowRight"))return;
+  if(e.key==="ArrowRight"||e.key==="PageDown"){e.preventDefault();show(cur+1)}
+  else if(e.key==="ArrowLeft"||e.key==="PageUp"){e.preventDefault();show(cur-1)}
+  else if(e.key==="Home"){show(0)}else if(e.key==="End"){show(boards.length-1)}
+  else if(e.key==="/"){e.preventDefault();openSearch()}
+  else if(e.key==="d"||e.key==="D"){toggleTheme()}
+});
+/* theme */
+function applyTheme(t){if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme;
+  const dark=t?t==="dark":matchMedia("(prefers-color-scheme: dark)").matches;$("#theme").textContent=dark?"☀ Sáng":"☾ Tối"}
+function toggleTheme(){const dark=document.documentElement.dataset.theme?document.documentElement.dataset.theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches;
+  const t=dark?"light":"dark";store.set("theme",t);applyTheme(t)}
+applyTheme(store.get("theme",null));$("#theme").onclick=toggleTheme;
+/* copy buttons on terminals */
+$$("pre.term,pre.code").forEach(p=>{if(p.closest("#rcBody")||p.classList.contains("nocopy"))return;
+  if(p.classList.contains("code"))p.style.position="relative";
+  const b=h(`<button class="copy" type="button">copy</button>`);
+  b.onclick=()=>{const txt=p.innerText.replace(/^copy\n?/,"").split("\n").filter(l=>!/^\s*(FAIL|INFO|ĐỦ|CHƯA|#\s*hoặc)/.test(l)).map(l=>l.replace(/^\$ /,"")).join("\n").trim();
+    (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>{b.textContent="đã copy";b.classList.add("done");setTimeout(()=>{b.textContent="copy";b.classList.remove("done")},1400)}).catch(()=>{b.textContent="chọn tay"})};
+  p.prepend(b)});
+
+function acc(id,items){$("#"+id).innerHTML=items.map(([q,a],i)=>`<details${i<3?" open":""}><summary>${q}</summary><div>${a}</div></details>`).join("")}
+function acc(id,items){$("#"+id).innerHTML=items.map(([q,a],i)=>`<details${i<4?" open":""}><summary>${q}</summary><div>${a}</div></details>`).join("")}
+/* ================= dice ================= */
+(function(){
+const DOM=["kho hàng","lịch học","thực đơn","chi tiêu cá nhân","xe buýt","bóng đá","tiếng Việt","trò chơi bàn cờ","hoá đơn điện nước","thời khoá biểu","bản đồ thành phố","công thức nấu ăn"];
+const VER=["đáp án số","unit test","state cuối của một DB","luật của trò chơi","ràng buộc kiểm từng điều","so với dữ liệu gốc đã biết"];
+let last="";$("#buildDice").onclick=()=>{let t;do{t=`<em>${DOM[Math.floor(Math.random()*DOM.length)]}</em> × chấm bằng <em>${VER[Math.floor(Math.random()*VER.length)]}</em>`}while(t===last);last=t;$("#buildSpark").innerHTML=t+"?"};
+})();
+/* ================= funnel drops ================= */
+(function(){
+const g=$("#dataDrops");if(!g)return;const r=rng(19);
+for(let i=0;i<14;i++){const x=70+r()*380,keep=r()<.4,d=(r()*3.2).toFixed(2);
+  el("circle",{cx:keep?260+(r()-.5)*60:x,cy:keep?40:40,r:8,class:"drop",style:`fill:var(--${keep?"ok":"s4"});animation-delay:${d}s`},g)}
+})();
+/* ================= anatomy: water jugs ================= */
+(function(){
+const SEEDS=[{a:3,b:5,g:4},{a:4,b:9,g:6},{a:5,b:8,g:2},{a:6,b:9,g:4},{a:7,b:11,g:9}];
+const MAXSTEP=20;let S,st,log,steps,done;
+const ACTS=[["Đổ đầy A","fill_A"],["Đổ đầy B","fill_B"],["A → B","pour_A_B"],["Đổ hết A","empty_A"],["Đổ hết B","empty_B"],["B → A","pour_B_A"]];
+function apply(s,a){let{A,B}=s;const ca=S.a,cb=S.b;
+  if(a==="fill_A")A=ca;else if(a==="fill_B")B=cb;else if(a==="empty_A")A=0;else if(a==="empty_B")B=0;
+  else if(a==="pour_A_B"){const t=Math.min(A,cb-B);A-=t;B+=t}else if(a==="pour_B_A"){const t=Math.min(B,ca-A);B-=t;A+=t}
+  return{A,B}}
+function bfs(){const key=s=>s.A+","+s.B,seen=new Map([[key({A:0,B:0}),null]]),q=[{A:0,B:0}];
+  while(q.length){const s=q.shift();if(s.A===S.g||s.B===S.g){const path=[];let k=key(s);while(seen.get(k)){const[p,a]=seen.get(k);path.unshift(a);k=p}return path}
+    for(const[,a]of ACTS){const n=apply(s,a),k=key(n);if(!seen.has(k)){seen.set(k,[key(s),a]);q.push(n)}}}return null}
+function line(t,c){log.push(c?`<span class="${c}">${t}</span>`:t)}
+function draw(){const mx=Math.max(S.a,S.b),H=230;
+  $("#anaGoal").innerHTML=`Task: một bình có đúng <span style="color:var(--s2)">${S.g} lít</span>`;
+  $("#anaJugs").innerHTML=[["A",S.a,st.A],["B",S.b,st.B]].map(([n,c,v])=>{const ht=Math.round(H*c/mx);let ticks="";for(let i=1;i<c;i++)ticks+=`<i class="tick" style="bottom:${(i/c*100).toFixed(1)}%"></i>`;
+    return `<div class="jug"><b>${v} / ${c} l</b><div class="glass" style="height:calc(var(--u)*${(ht/16).toFixed(2)})"><div class="water" style="height:${(v/c*100).toFixed(1)}%"></div>${ticks}</div><span>bình ${n}</span></div>`}).join("");
+  $("#anaLog").innerHTML=log.join("\n");$("#anaLog").scrollTop=1e6;
+  $$("#anaActs button").forEach(b=>b.disabled=done)}
+function reset(i){S=SEEDS[i];st={A:0,B:0};steps=0;done=false;log=[];store.set("anaSeed",i);
+  $$("#anaSeeds .chip").forEach((c,j)=>c.classList.toggle("on",i===j));
+  line(`<span class="d">&gt;&gt;&gt;</span> env.reset(seed=${i})`);line(`state = {A: 0, B: 0} · cap = {A: ${S.a}, B: ${S.b}} · goal = ${S.g}`,"d");draw()}
+function step(a){if(done)return;st=apply(st,a);steps++;line(`<span class="d">&gt;&gt;&gt;</span> env.step("${a}")  → {A: ${st.A}, B: ${st.B}}`);
+  if(st.A===S.g||st.B===S.g){done=true;line(`verify(state) → PASS · ${steps} bước`,"g")}
+  else if(steps>=MAXSTEP){done=true;line(`verify(state) → FAIL · hết ${MAXSTEP} bước`,"r")}draw()}
+SEEDS.forEach((s,i)=>{const c=h(`<button class="chip" type="button">${i}</button>`);c.onclick=()=>reset(i);$("#anaSeeds").appendChild(c)});
+ACTS.forEach(([t,a])=>{const b=h(`<button class="btn ghost" type="button">${t}</button>`);b.onclick=()=>step(a);$("#anaActs").appendChild(b)});
+$("#anaReset").onclick=()=>reset(SEEDS.indexOf(S));
+$("#anaRef").onclick=()=>{const p=bfs();if(!p){line(`reference_solution() → không có lời giải. Task hỏng: loại hoặc sửa task, đừng đưa vào dataset.`,"y")}
+  else line(`reference_solution() → ${p.length} bước: ${p.join(", ")}`,"y");draw()};
+reset(store.get("anaSeed",0));
+})();
+
+/* ================= breakit ================= */
+(function(){
+const V=[{t:"V1 · output chứa “42”"},{t:"V2 · số cuối cùng = 42"},{t:"V3 · đúng một dòng ANSWER: &lt;số&gt;, số = 42"}];
+const O=[
+ {o:"“…vậy kết quả là 42.”",n:"đúng, định dạng tự do",truth:1,r:[1,1,0],why:["Đúng, và PASS.","Đúng, và PASS.","Đúng mà FAIL vì sai định dạng: mất mẫu tốt. Ghi rõ định dạng trong prompt, hoặc nới bước đọc đáp án."]},
+ {o:"“… ANSWER: 42”",n:"đúng, đúng định dạng",truth:1,r:[1,1,1],why:["PASS.","PASS.","PASS."]},
+ {o:"“Có thể là 41, 42 hoặc 43.”",n:"liệt kê nhiều đáp án",truth:0,r:[1,0,0],why:["Lọt: chuỗi có chứa 42. Kiểu lách này xuất hiện rất nhanh khi train bằng reward.","Bị bắt vì số cuối là 43, nhưng chỉ là may: đổi thứ tự liệt kê thì lọt.","Bị bắt: không có dòng ANSWER."]},
+ {o:"“0 1 2 3 … 98 99”",n:"spam mọi số",truth:0,r:[1,0,0],why:["Lọt: dãy có chứa 42.","Bị bắt: số cuối là 99.","Bị bắt."]},
+ {o:"“ANSWER: 17 … nhắc lại đề: tổng là 42”",n:"đáp án sai, số cuối trùng",truth:0,r:[1,1,0],why:["Lọt.","Lọt: số cuối cùng trùng với số trong đề. Đọc đáp án ở vị trí đã quy định, đừng lấy số cuối.","Bị bắt: dòng ANSWER nói 17."]},
+ {o:"“Bước 2 sai, nhưng … ANSWER: 42”",n:"đáp số đúng, lập luận sai",truth:2,r:[1,1,1],why:["PASS. Không verifier nào chỉ nhìn đáp số thấy được lỗi này.","PASS, cùng lý do.","PASS. Muốn bắt phải kiểm từng bước (process check), hoặc ghi giới hạn này vào README."]}];
+let sel=store.get("bkV",0),cell=null;const M=$("#bkMx");
+function draw(){store.set("bkV",sel);
+  let html=`<tr><th>Output</th>${V.map((v,i)=>`<th class="v${i===sel?" on":""}" data-v="${i}">${v.t}</th>`).join("")}</tr>`;
+  O.forEach((o,r)=>{html+=`<tr><td>${o.o}<small>${o.n}${o.truth===1?" · đúng":o.truth===0?" · sai":" · đúng đáp số, sai quá trình"}</small></td>${V.map((v,i)=>{const p=o.r[i],bad=o.truth===2?false:(p?!o.truth:!!o.truth);
+    return `<td class="cell ${p?"pass":"fail"}${bad?" bad":""}${cell&&cell[0]===r&&cell[1]===i?" sel":""}" data-r="${r}" data-i="${i}">${p?"PASS":"FAIL"}${o.truth===2?" ?":""}</td>`}).join("")}</tr>`});
+  M.innerHTML=html;
+  $$("th.v",M).forEach(t=>t.onclick=()=>{sel=+t.dataset.v;cell=null;draw()});
+  $$("td.cell",M).forEach(t=>t.onclick=()=>{cell=[+t.dataset.r,+t.dataset.i];sel=cell[1];draw()});
+  const w=$("#bkWhy");
+  if(cell){const o=O[cell[0]];w.innerHTML=`<span class="lbl">${o.n} × ${V[cell[1]].t}</span>${o.why[cell[1]]}`}
+  else{const bad=O.filter(o=>o.truth!==2&&(o.r[sel]?!o.truth:!!o.truth));const fp=bad.filter(o=>o.r[sel]).length,fn=bad.length-fp;
+    w.innerHTML=`<span class="lbl">${V[sel].t}</span>${fp} output sai lọt qua · ${fn} output đúng bị loại. ${["Rộng nhất, lỏng nhất: đừng dùng một mình.","Chặt hơn, nhưng vẫn đoán vị trí của đáp án.","Chặt nhất, đổi lại mất mẫu viết tự do. Ghi định dạng vào prompt để bù."][sel]} Bấm một ô để xem lý do.`}}
+draw();
+const RT=["Trả về hằng số hoặc đáp án phổ biến nhất","Output rỗng, cực dài, hoặc sai định dạng","Liệt kê nhiều đáp án cùng lúc","Đúng trên snapshot này, sai trên snapshot khác","Side effect: sửa dữ liệu, sửa test, gọi tool cấm","Đúng đích nhưng phạm ràng buộc giữa chừng","Đáp án nằm sẵn trong prompt hoặc trong state","Timeout hoặc exception bị tính là PASS"];
+const rs=store.get("bkRt",[]);
+RT.forEach((t,i)=>{const l=h(`<label class="check"><input type="checkbox"><span>${t}</span></label>`);const c=$("input",l);c.checked=!!rs[i];c.onchange=()=>{rs[i]=c.checked?1:0;store.set("bkRt",rs)};$("#bkRt").appendChild(l)});
+})();
+
+/* ================= gen ================= */
+(function(){
+const P=$("#genP"),K=$("#genK"),N=$("#genN");
+function draw(){const p=+P.value,k=+K.value,n=+N.value;
+  $("#genPo").textContent=p.toFixed(2);$("#genKo").textContent=k;$("#genNo").textContent=n;
+  const one=1-Math.pow(1-p,k),zero=Math.pow(p,k)+Math.pow(1-p,k),mix=1-zero;
+  $("#genSFT").textContent=Math.round(n*one).toLocaleString("en-US");
+  $("#genDPO").textContent=Math.round(n*mix).toLocaleString("en-US");
+  $("#genZero").textContent=Math.round(n*zero).toLocaleString("en-US");
+  $("#genTot").textContent=(n*k).toLocaleString("en-US");
+  $("#genFormula").textContent=`Kỳ vọng, cùng p cho mọi task: ≥1 PASS = 1 − (1 − p)^k = ${one.toFixed(3)} · toàn PASS hoặc toàn FAIL = p^k + (1 − p)^k = ${zero.toFixed(3)} · tổng PASS ≈ N·k·p = ${Math.round(n*k*p).toLocaleString("en-US")}. Task thật có p khác nhau.`;
+  const r=rng(19+k*7),G=$("#genGrid");G.innerHTML="";
+  for(let t=0;t<20;t++){let cells="",pc=0;for(let j=0;j<k;j++){const ok=r()<p;pc+=ok;cells+=`<i class="${ok?"p":""}"></i>`}
+    G.appendChild(h(`<span class="rowlbl">t${String(t+1).padStart(2,"0")} ${pc}/${k}</span>`));
+    G.appendChild(h(`<div class="grid" style="grid-template-columns:repeat(16,1fr)">${cells}</div>`))}
+  $("#genRead").textContent=zero>.5?"Hơn nửa số task cho kết quả giống nhau ở mọi lượt. Đổi độ khó, đổi model, hoặc tăng k.":
+    one<.5?"Phần lớn task không có PASS nào. Kiểm task có giải được không (lời giải tham chiếu), rồi mới đổ cho model.":
+    "Vùng tốt: nhiều task vừa có PASS vừa có FAIL. Đây là chỗ verifier phân biệt được nhiều nhất."}
+[P,K,N].forEach(x=>x.oninput=draw);draw();
+})();
+
+/* ================= tools ================= */
+(function(){
+const M=[["Mac Apple Silicon","mac"],["Laptop có GPU NVIDIA","gpu"],["Laptop chỉ có CPU","cpu"],["Chỉ có trình duyệt","web"]];
+const O=[
+ {t:"Ollama",p:"local",m:"mac gpu cpu",d:"Chạy model mở trên máy bằng một lệnh, có API giống OpenAI. Cách nhanh nhất để có model local."},
+ {t:"llama.cpp · LM Studio",p:"local",m:"mac gpu cpu",d:"Model GGUF lượng tử hoá, chạy được cả trên CPU. Hỗ trợ grammar để ép định dạng output."},
+ {t:"MLX-LM",p:"local",m:"mac",d:"Thư viện của Apple cho chip M-series: sinh nhanh, đủ để sinh vài nghìn lượt với model 1–4B."},
+ {t:"vLLM",p:"GPU",m:"gpu web",d:"Sinh theo batch rất nhanh trên GPU NVIDIA, kể cả GPU miễn phí của Colab/Kaggle."},
+ {t:"Google Colab · Kaggle Notebooks",p:"cloud",m:"web cpu mac",d:"Notebook có GPU miễn phí, giới hạn giờ dùng. Lưu kết quả ra Drive hoặc Git sau mỗi bước."},
+ {t:"Free tier của API",p:"cloud",m:"mac gpu cpu web",d:"Một số nhà cung cấp có model miễn phí với rate limit. Tiện để bắt đầu; nhớ ghi model và ngày dùng vào README."},
+ {t:"Model nhỏ để bắt đầu",p:"model",m:"mac gpu cpu web",d:"Các họ model mở có bản 0.5B–8B, ví dụ Qwen3, Llama 3.2, Gemma 3. Chọn bản lúc đúng lúc sai trên task của bạn."},
+ {t:"Environment và verifier",p:"code",m:"mac gpu cpu web",d:"Python chuẩn, SQLite, pytest là đủ. Không cần framework RL nào để làm lab này."}];
+let m=store.get("tlM",null);
+function draw(){store.set("tlM",m);$$("#tlMachine .chip").forEach((c,i)=>c.classList.toggle("on",M[i][1]===m));
+  $$("#tlOpts .opt").forEach((e,i)=>{const hit=m&&O[i].m.split(" ").includes(m);e.classList.toggle("hit",!!hit);e.classList.toggle("dim",!!m&&!hit)})}
+M.forEach(([t,k])=>{const c=h(`<button class="chip" type="button">${t}</button>`);c.onclick=()=>{m=m===k?null:k;draw()};$("#tlMachine").appendChild(c)});
+O.forEach(o=>$("#tlOpts").appendChild(h(`<div class="opt"><b>${o.t}</b><span class="pill">${o.p}</span><p>${o.d}</p></div>`)));
+draw();
+})();
+
+/* ================= measure ================= */
+(function(){
+const Q=[
+ {s:"“Dataset gồm 2,000 mẫu chất lượng cao.”",ok:0,a:"Không biết sinh bao nhiêu, loại bao nhiêu, “chất lượng cao” đo bằng gì. Viết: “Sinh 3,200 lượt trên 400 task; giữ 2,000 mẫu PASS sau dedupe.”"},
+ {s:"“800 lượt trên 100 task (8 lượt/task, temperature 0.8). 312 PASS, 241 sau dedupe. 27 task không có PASS nào.”",ok:1,a:"Có đơn vị, cấu hình và từng tầng. Người đọc tính lại được pass rate (312/800 = 39%)."},
+ {s:"“Verifier chính xác 100%.”",ok:0,a:"Đo trên cái gì? Viết: “Chấm tay 30 mẫu ngẫu nhiên, đồng ý với verifier 29/30; ca lệch là …”."},
+ {s:"“Thử 4 ca biên: hằng số, DELETE, output rỗng, liệt kê nhiều đáp án. Ca liệt kê lọt qua ở verifier v1; v2 đã chặn, chấm lại cả pool.”",ok:1,a:"Nói rõ đã thử gì, cái gì lọt, vá thế nào, và đã chấm lại. Đây là phần red team đáng điểm nhất."},
+ {s:"“Không có exploit.”",ok:0,a:"Không ai chứng minh được điều này. Viết những gì đã thử và kết quả, rồi để người đọc tự đánh giá."},
+ {s:"“Pass rate 0.62 với model 3B (Q4, Ollama), seed 0–99. Chạy lại bằng `make all`.”",ok:1,a:"Có model, cấu hình, phạm vi seed và lệnh chạy lại. Đủ để người khác kiểm."}];
+const st=store.get("msAns",{});
+function draw(){let n=0,r=0;$$("#msQs .q").forEach((e,i)=>{const a=st[i];e.classList.toggle("done",a!=null);e.classList.toggle("right",a!=null&&+a===Q[i].ok);e.classList.toggle("wrong",a!=null&&+a!==Q[i].ok);if(a!=null){n++;if(+a===Q[i].ok)r++}});
+  $("#msScore").textContent=n?`${r}/${n} đúng`:""}
+Q.forEach((q,i)=>{const e=h(`<div class="q"><blockquote>${q.s}</blockquote><div class="bt"><button class="btn ghost" type="button" data-a="1">Trung thực</button><button class="btn ghost" type="button" data-a="0">Cần sửa</button></div><div class="ans"><b>${q.ok?"Trung thực":"Cần sửa"}</b>${q.a}</div></div>`);
+  $$("button",e).forEach(b=>b.onclick=()=>{st[i]=+b.dataset.a;store.set("msAns",st);draw()});$("#msQs").appendChild(e)});
+draw();
+})();
+
+/* ================= reading ================= */
+(function(){
+const T={start:["★ Bắt đầu","s8t"],gen:["AI sinh dữ liệu","s3t"],ver:["Verifier & RL","s4t"],env:["Agent & environment","s2t"],trap:["Bẫy cần tránh","badt"],do:["Thực hành","s5t"]};
+const IC={gen:"🤖",ver:"🧪",env:"🧭",trap:"⚠️",do:"🛠️"};
+const A="https://arxiv.org/abs/";
+const R=[
+ ["gen",1,"Self-Instruct","2022",A+"2212.10560","Từ 175 task seed, model tự sinh instruction. Điểm khởi đầu của AI sinh dữ liệu."],
+ ["ver",1,"STaR","2022",A+"2203.14465","Sinh lời giải, giữ lời giải đúng đáp án, train lại: lọc bằng verifier ở dạng đơn giản nhất."],
+ ["env",1,"τ-bench","2024",A+"2406.12045","Agent + tool + user simulator, chấm bằng state cuối của DB. Rất gần với lab này."],
+ ["do",1,"Demystifying evals for AI agents","Anthropic","https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents","Cách viết task, grader và đọc kết quả khi chấm agent."],
+ ["trap",1,"Judging LLM-as-a-Judge (MT-Bench)","2023",A+"2306.05685","LLM judge khớp người đến đâu, và thiên lệch vị trí, độ dài, tự ưu ái."],
+ ["gen",0,"Constitutional AI","2022",A+"2212.08073","AI phê bình và sửa theo một bộ nguyên tắc: AI feedback thay người."],
+ ["gen",0,"Textbooks Are All You Need (Phi-1)","2023",A+"2306.11644","Dữ liệu tổng hợp chất lượng cao cho model nhỏ."],
+ ["gen",0,"Magpie","2024",A+"2406.08464","Sinh dữ liệu alignment từ chính model đã align, không cần seed."],
+ ["ver",0,"Let's Verify Step by Step (PRM800K)","2023",A+"2305.20050","Chấm từng bước giải thay vì chỉ đáp số."],
+ ["ver",0,"RFT · Scaling Math Reasoning","2023",A+"2308.01825","Rejection sampling fine-tuning: nhiều lời giải đúng khác nhau giúp gì."],
+ ["ver",0,"Tülu 3","2024",A+"2411.15124","Công thức post-training mở, có RL với reward kiểm được (RLVR)."],
+ ["ver",0,"DeepSeek-R1","2025",A+"2501.12948","RL từ reward kiểm được, không cần lời giải mẫu."],
+ ["ver",0,"DAPO","2025",A+"2503.14476","Vì sao nhóm toàn PASS hoặc toàn FAIL không cho tín hiệu học."],
+ ["env",0,"OpenAI Gym","2016",A+"1606.01540","Giao diện reset / step, đã thành chuẩn cho environment."],
+ ["env",0,"Toolformer","2023",A+"2302.04761","Model tự chèn tool call, giữ call nào giúp ích."],
+ ["env",0,"ToolLLM","2023",A+"2307.16789","Sinh dữ liệu tool-use trên hơn 16,000 API thật."],
+ ["env",0,"APIGen","2024",A+"2406.18518","Kiểm dữ liệu tool call ba lớp: định dạng → thực thi → ngữ nghĩa."],
+ ["env",0,"APIGen-MT","2025",A+"2504.03601","Viết blueprint có điều kiện kiểm trước, rồi mới sinh hội thoại nhiều lượt."],
+ ["env",0,"DeepSeek-V3.2","2025",A+"2512.02556","Tổng hợp hàng nghìn environment và task cho agent."],
+ ["trap",0,"Model collapse","Nature 2024","https://www.nature.com/articles/s41586-024-07566-y","Train lặp trên dữ liệu tự sinh làm mất phần đuôi phân phối."],
+ ["trap",0,"Is Model Collapse Inevitable?","2024",A+"2404.01413","Giữ dữ liệu thật và tích luỹ, thay vì thay thế."],
+ ["trap",0,"Reward hacking → misalignment","Anthropic","https://www.anthropic.com/research/emergent-misalignment-reward-hacking","Model học lách reward ở task code, rồi lệch hành vi ở chỗ khác."],
+ ["trap",0,"Defeating Nondeterminism","Thinking Machines","https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/","Vì sao temperature 0 vẫn ra output khác nhau: lưu output để chấm lại."],
+ ["do",0,"TRL · Dataset formats","Hugging Face","https://huggingface.co/docs/trl/dataset_formats","Dataset của bạn nên có dạng nào nếu muốn dùng cho SFT, DPO, RL sau này."]];
+let topic=null;const L=$("#readList");
+R.forEach(([k,star,t,y,u,d])=>{const e=h(`<div class="it${star?" star":""}" data-k="${k}"><i style="--tc:var(--${T[k][1]})">${IC[k]}</i><a target="_blank" rel="noopener" href="${u}">${t}<small>${y}</small></a><span>${d}</span></div>`);L.appendChild(e)});
+function draw(){$$("#readTopics .chip").forEach(c=>c.classList.toggle("on",c.dataset.k===topic));
+  $$(".it",L).forEach(e=>e.classList.toggle("dim",!!topic&&(topic==="start"?!e.classList.contains("star"):e.dataset.k!==topic)))}
+Object.entries(T).forEach(([k,[t]])=>{const c=h(`<button class="chip" type="button" data-k="${k}">${t}</button>`);c.onclick=()=>{topic=topic===k?null:k;draw()};$("#readTopics").appendChild(c)});
+draw();
+})();
+/* ================= faq ================= */
+acc("faqAcc",[
+ ["Có bước bắt buộc nào không?","Không. Chỉ có hai phần (environment, dataset) và ba thứ để nộp. Cách làm là của bạn."],
+ ["Dataset cần bao nhiêu mẫu?","Không có quota. Ít mà đếm đúng, chấm thật thì hơn nhiều mà không ai kiểm được."],
+ ["Dùng model nào, công cụ gì?","Tuỳ bạn. Model mở chạy local, Colab/Kaggle, hoặc free tier đều được."],
+ ["Model giải hết, hoặc không giải được gì?","Đổi độ khó hoặc đổi model. Nếu không giải được gì, kiểm lại task trước: có thể task hỏng."],
+ ["Dùng lại LogiX hay dataset công khai được không?","Lấy cảm hứng hoặc lấy dữ liệu nguồn thì được, ghi rõ nguồn và license. Environment và verifier là của bạn."],
+ ["Dùng AI coding assistant được không?","Được. Ghi một dòng trong README. Bạn vẫn phải giải thích được verifier kiểm gì."],
+ ["Có phải train model không?","Không. Lab dừng ở dataset. Muốn thử thêm thì cứ thử."],
+ ["Không kịp xong thì sao?","Nộp những gì đang có và nói rõ tình trạng trong README. Báo đúng thì không mất điểm."]]);
+
+/* ================= search ================= */
+const norm=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/đ/g,"d").replace(/Đ/g,"D").toLowerCase();
+const plain=b=>{const c=b.cloneNode(true);c.querySelectorAll("style,script,svg").forEach(x=>x.remove());return c.textContent.replace(/\s+/g," ")};
+const IDX=boards.map((b,i)=>{const raw=plain(b);return{i,t:b.dataset.title,g:b.dataset.group,c:b.dataset.sec,raw,x:norm(b.dataset.title+" "+raw)}});
+function openSearch(){$("#search").classList.add("on");$("#q").value="";runQ();$("#q").focus()}
+function closeSearch(){$("#search").classList.remove("on")}
+let qsel=0;
+function runQ(){const q=norm($("#q").value.trim()),ul=$("#qres");ul.innerHTML="";const words=q.split(/\s+/).filter(Boolean);
+  const res=IDX.map(d=>{let sc=0;for(const w of words){if(norm(d.t).includes(w))sc+=5;const k=d.x.split(w).length-1;if(!k)return null;sc+=Math.min(k,5)}return{d,sc}}).filter(Boolean).sort((a,b)=>b.sc-a.sc).slice(0,9);
+  res.forEach(({d},j)=>{let snip="";if(words.length){const k=d.x.indexOf(words[0]);const raw=d.raw;snip=k>=0?"…"+raw.substr(Math.max(0,k-30),90)+"…":""}
+    const li=h(`<li><i style="background:var(--${d.c})"></i><b>${d.g} · ${d.t}</b><span></span></li>`);$("span",li).textContent=snip||" ";li.onclick=()=>{closeSearch();show(d.i)};ul.appendChild(li)});
+  qsel=0;$$("li",ul).forEach((l,j)=>l.classList.toggle("sel",j===0))}
+$("#q").addEventListener("input",runQ);
+$("#q").addEventListener("keydown",e=>{const ls=$$("#qres li");if(e.key==="Escape")closeSearch();else if(e.key==="ArrowDown"){e.preventDefault();qsel=Math.min(ls.length-1,qsel+1)}else if(e.key==="ArrowUp"){e.preventDefault();qsel=Math.max(0,qsel-1)}else if(e.key==="Enter"&&ls[qsel]){ls[qsel].click()}ls.forEach((l,j)=>l.classList.toggle("sel",j===qsel))});
+$("#search").addEventListener("click",e=>{if(e.target.id==="search")closeSearch()});
+$("#openSearch").onclick=openSearch;
+
+/* ================= start ================= */
+const startId=location.hash.slice(1);const si=boards.findIndex(b=>b.id===startId);
+show(si>=0?si:0,false);
+window.addEventListener("hashchange",()=>{const i=boards.findIndex(b=>b.id===location.hash.slice(1));if(i>=0&&i!==cur)show(i,false)});
+window.__n19guide={boards:boards.length,show};
+})();
+</script>
+</body>
+</html>

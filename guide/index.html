@@ -1,0 +1,835 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>N19 Lab Copilot</title>
+<meta name="description" content="Hướng dẫn tương tác cho lab N19: tự dựng environment có verifier, rồi dùng nó sinh và lọc một dataset của riêng bạn.">
+<style>
+/* N19 · Lab copilot. One 16:9 board at a time; every size is a multiple of --u (1% of board width). */
+:root{
+  --bg:#efede7; --board:#fdfcf9; --ink:#16171b; --ink2:#41454d; --ink3:#5d626b; --line:#dad6cc; --tint:#ebe8df; --tint2:#e1ddd2;
+  --grid:rgba(22,23,27,.05);
+  --s0:#0f6e78; --s0t:#d9eeee;   /* bắt đầu */
+  --s1:#b45309; --s1t:#fbe9d3;   /* ý tưởng */
+  --s2:#c2410c; --s2t:#fbe3d8;   /* dữ liệu */
+  --s3:#6d3fd1; --s3t:#ebe3fb;   /* nhãn */
+  --s4:#1f57c8; --s4t:#e0e8fb;   /* train */
+  --s5:#16794a; --s5t:#daf0e3;   /* đo */
+  --s6:#b8236d; --s6t:#f9e0ec;   /* app */
+  --s7:#3c5466; --s7t:#e2e8ee;   /* starter */
+  --s8:#8a6400; --s8t:#f5ebcf;   /* nộp */
+  --bad:#b4232f; --badt:#f8dfe0; --ok:#16794a; --okt:#daf0e3; --warn:#975a00; --warnt:#f8ecd2;
+  --code:#ece9e1; --term:#1a1c21; --termink:#e6e4de; --termdim:#8d93a0;
+  --shadow:0 1px 2px rgba(22,23,27,.06),0 10px 30px rgba(22,23,27,.08);
+  --f-display:"Avenir Next","Segoe UI Variable Display","Segoe UI","Helvetica Neue",Arial,sans-serif;
+  --f-body:"Segoe UI Variable Text","Segoe UI",-apple-system,"Helvetica Neue",Roboto,Arial,sans-serif;
+  --f-mono:ui-monospace,"SF Mono","Cascadia Code",Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0c0e12; --board:#14171d; --ink:#eceef2; --ink2:#b8bdc7; --ink3:#969cab; --line:#2b3039; --tint:#1b1f27; --tint2:#242a34;
+  --grid:rgba(236,238,242,.04);
+  --s0:#4cc3cc; --s0t:#122a2d; --s1:#f4a84a; --s1t:#33220c; --s2:#ff8a5b; --s2t:#36190d; --s3:#b49bff; --s3t:#241a3d;
+  --s4:#8aa9ff; --s4t:#16203d; --s5:#5fd38e; --s5t:#12301f; --s6:#ff7fb8; --s6t:#3a1427; --s7:#9fb5c6; --s7t:#1c252d;
+  --s8:#f0c050; --s8t:#33270c;
+  --bad:#ff7b85; --badt:#3b1a1e; --ok:#5fd38e; --okt:#12301f; --warn:#f2b84b; --warnt:#35270d;
+  --code:#1f232b; --term:#090a0d; --termink:#dfe2e8; --termdim:#7d8494;
+  --shadow:0 1px 2px rgba(0,0,0,.35),0 12px 32px rgba(0,0,0,.4);
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0c0e12; --board:#14171d; --ink:#eceef2; --ink2:#b8bdc7; --ink3:#969cab; --line:#2b3039; --tint:#1b1f27; --tint2:#242a34;
+  --grid:rgba(236,238,242,.04);
+  --s0:#4cc3cc; --s0t:#122a2d; --s1:#f4a84a; --s1t:#33220c; --s2:#ff8a5b; --s2t:#36190d; --s3:#b49bff; --s3t:#241a3d;
+  --s4:#8aa9ff; --s4t:#16203d; --s5:#5fd38e; --s5t:#12301f; --s6:#ff7fb8; --s6t:#3a1427; --s7:#9fb5c6; --s7t:#1c252d;
+  --s8:#f0c050; --s8t:#33270c;
+  --bad:#ff7b85; --badt:#3b1a1e; --ok:#5fd38e; --okt:#12301f; --warn:#f2b84b; --warnt:#35270d;
+  --code:#1f232b; --term:#090a0d; --termink:#dfe2e8; --termdim:#7d8494;
+  --shadow:0 1px 2px rgba(0,0,0,.35),0 12px 32px rgba(0,0,0,.4);
+  color-scheme:dark}
+
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--f-body);-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--c,var(--s0))}
+:focus-visible{outline:2px solid var(--c,var(--s0));outline-offset:2px}
+code,kbd,.mono{font-family:var(--f-mono)}
+code{font-size:.92em;background:var(--code);padding:.05em .35em;border-radius:.3em}
+kbd{font-size:.88em;border:1px solid var(--line);border-bottom-width:2px;border-radius:.3em;padding:0 .35em;background:var(--board)}
+
+/* ---------- shell ---------- */
+.app{display:grid;grid-template-columns:auto 1fr;height:100vh;height:100dvh}
+.rail{width:236px;border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.brand{padding:16px 18px 10px;display:grid;grid-template-columns:auto 1fr;gap:3px 12px;align-items:center}
+.brand svg{grid-row:span 2;width:40px;height:40px}
+.brand b{display:block;font:700 11px/1 var(--f-mono);letter-spacing:.14em;color:var(--s0);text-transform:uppercase}
+.brand span{display:block;font:700 17px/1.15 var(--f-display)}
+.searchbtn{margin:4px 14px 8px;display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--board);border-radius:9px;padding:7px 10px;color:var(--ink3);cursor:pointer;font-size:13.5px;text-align:left}
+.searchbtn kbd{margin-left:auto}
+nav.toc{overflow:auto;padding:2px 10px 12px;flex:1}
+.toc h6{margin:12px 9px 3px;font:700 10.5px/1 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink3)}
+.toc a{display:flex;gap:9px;align-items:center;padding:6px 9px;border-radius:8px;color:var(--ink2);text-decoration:none;font-size:14px;line-height:1.3}
+.toc a:hover{background:var(--tint)}
+.toc a.on{background:var(--tint2);color:var(--ink);font-weight:600}
+.toc a i{width:10px;height:10px;border-radius:3px;flex:none}
+.toc a.seen i{box-shadow:0 0 0 2px var(--board),0 0 0 3.5px currentColor}
+.railfoot{padding:10px 16px 14px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12.5px;color:var(--ink3)}
+.railfoot button{border:1px solid var(--line);background:var(--board);border-radius:7px;padding:4px 10px;cursor:pointer;font-size:12.5px}
+
+.view{display:flex;flex-direction:column;min-width:0;min-height:0}
+.topbar{display:flex;align-items:center;gap:14px;padding:10px 22px}
+.crumb{font:600 12px/1 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46%}
+.prog{flex:1;height:4px;background:var(--line);border-radius:4px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--cur,var(--s0));width:0;transition:width .3s}
+.pager{display:flex;gap:6px;align-items:center}
+.pager button,.menu{border:1px solid var(--line);background:var(--board);border-radius:8px;width:34px;height:30px;cursor:pointer;font-size:15px}
+.pager span{font:12px var(--f-mono);color:var(--ink2);min-width:4.2em;text-align:center}
+.menu{display:none}
+.stagewrap{flex:1;display:grid;place-items:center;min-height:0;padding:2px 22px 18px}
+.stage{width:min(100%, calc((100vh - 76px) * 16 / 9));width:min(100%, calc((100dvh - 76px) * 16 / 9));aspect-ratio:16/9;container-type:inline-size;position:relative}
+
+/* ---------- board ---------- */
+.board{--u:1cqw;position:absolute;inset:0;display:none;flex-direction:column;background:var(--board);border:1px solid var(--line);border-radius:calc(var(--u)*1.2);box-shadow:var(--shadow);padding:calc(var(--u)*2.6) calc(var(--u)*3.2) calc(var(--u)*2.2);overflow:hidden;font-size:calc(var(--u)*1.32);line-height:1.45;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:calc(var(--u)*2.5) calc(var(--u)*2.5);background-position:-1px -1px}
+.board.on{display:flex;animation:enter .32s ease}
+@keyframes enter{from{opacity:0;transform:translateY(calc(var(--u)*.6))}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){.board.on{animation:none}*{transition:none!important;animation:none!important}}
+.board::before{content:"";position:absolute;left:0;top:0;bottom:0;width:calc(var(--u)*.45);background:var(--c)}
+.head{display:flex;align-items:flex-end;gap:calc(var(--u)*2);margin-bottom:calc(var(--u)*1.4)}
+.head .kick{font:700 calc(var(--u)*1.0)/1 var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--c);margin-bottom:calc(var(--u)*.7);display:flex;gap:.8em;align-items:center}
+.head .kick b{display:inline-grid;place-items:center;min-width:2.2em;height:2.2em;border-radius:.5em;background:var(--c);color:var(--board);letter-spacing:0}
+.head h2{margin:0;font:700 calc(var(--u)*2.65)/1.12 var(--f-display);letter-spacing:-.01em;max-width:30em}
+.head .lede{margin:calc(var(--u)*.6) 0 0;color:var(--ink2);font-size:calc(var(--u)*1.42);max-width:58em}
+.head .grow{flex:1}
+.body{flex:1;min-height:0;display:grid;gap:calc(var(--u)*1.8)}
+.c2{grid-template-columns:1fr 1fr}.c3{grid-template-columns:repeat(3,1fr)}.c12{grid-template-columns:1fr 1.25fr}.c21{grid-template-columns:1.25fr 1fr}.c13{grid-template-columns:1fr 1.7fr}.c31{grid-template-columns:1.7fr 1fr}
+.col{display:flex;flex-direction:column;gap:calc(var(--u)*1.1);min-height:0;min-width:0}
+.foot{margin-top:calc(var(--u)*1.0);font-size:calc(var(--u)*1.02);color:var(--ink3);display:flex;gap:1.4em;align-items:center}
+.foot .next{margin-left:auto;border:0;background:var(--c);color:var(--board);border-radius:.5em;padding:.45em 1em;font-weight:700;cursor:pointer;font-size:calc(var(--u)*1.1)}
+
+/* ---------- parts ---------- */
+.card{background:var(--board);border:1px solid var(--line);border-radius:calc(var(--u)*.8);padding:calc(var(--u)*1.1) calc(var(--u)*1.3);min-width:0}
+.card.tint{background:var(--ct,var(--tint));border-color:transparent}
+.card h3{margin:0 0 .35em;font:700 calc(var(--u)*1.5)/1.2 var(--f-display)}
+.card h4{margin:0 0 .3em;font:700 calc(var(--u)*1.22)/1.25 var(--f-display)}
+.card p{margin:.2em 0}
+.lbl{font:700 calc(var(--u)*.92)/1 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--c);margin-bottom:.6em;display:block}
+.muted{color:var(--ink3)}
+.small{font-size:.86em}
+.tiny{font-size:.76em}
+ul.t{margin:.2em 0;padding-left:1.15em}ul.t li{margin:.18em 0}
+ul.t li::marker{color:var(--c)}
+.chips{display:flex;flex-wrap:wrap;gap:calc(var(--u)*.5)}
+.chip{border:1px solid var(--line);background:var(--board);border-radius:999px;padding:.28em .85em;font-size:calc(var(--u)*1.1);cursor:pointer;color:var(--ink2);transition:background .15s,border-color .15s,color .15s;line-height:1.3}
+.chip:hover{border-color:var(--c)}
+.chip.on{background:var(--c);border-color:var(--c);color:var(--board);font-weight:600}
+span.chip{cursor:default}
+.pill{display:inline-block;border-radius:999px;padding:.08em .6em;font:600 .82em/1.45 var(--f-mono);background:var(--ct,var(--tint));color:var(--c)}
+.btn{border:1px solid var(--c);background:var(--c);color:var(--board);border-radius:.55em;padding:.4em 1em;font-weight:700;cursor:pointer;font-size:calc(var(--u)*1.1)}
+.btn.ghost{background:transparent;color:var(--c)}
+.btn:disabled{opacity:.45;cursor:default}
+.callout{border-left:calc(var(--u)*.35) solid var(--c);background:var(--ct,var(--tint));border-radius:0 calc(var(--u)*.6) calc(var(--u)*.6) 0;padding:calc(var(--u)*.8) calc(var(--u)*1.1)}
+.callout.bad{--c:var(--bad);--ct:var(--badt)}.callout.ok{--c:var(--ok);--ct:var(--okt)}.callout.warn{--c:var(--warn);--ct:var(--warnt)}
+.callout b.k{font:700 calc(var(--u)*.9)/1 var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--c);display:block;margin-bottom:.4em}
+.big{font:800 calc(var(--u)*3.4)/1 var(--f-display);color:var(--c);letter-spacing:-.02em}
+.big small{font-size:.4em;font-weight:600;color:var(--ink3);margin-left:.3em;letter-spacing:0}
+.term{background:var(--term);color:var(--termink);border-radius:calc(var(--u)*.7);padding:calc(var(--u)*.9) calc(var(--u)*1.2);font:calc(var(--u)*1.06)/1.55 var(--f-mono);position:relative;white-space:pre-wrap;word-break:break-word;margin:0}
+.term .d{color:var(--termdim)}.term .g{color:#7ee0a1}.term .r{color:#ff8f8f}.term .y{color:#f5c76b}.term .b{color:#8fb6ff}
+.copy{position:absolute;top:calc(var(--u)*.5);right:calc(var(--u)*.5);border:1px solid #3a3f4a;background:#262a33;color:#d7dae2;border-radius:.4em;font:600 calc(var(--u)*.85)/1 var(--f-body);padding:.35em .6em;cursor:pointer}
+.copy.done{background:#1f5b3a;border-color:#2f7a50}
+pre.code{background:var(--code);border-radius:calc(var(--u)*.7);padding:calc(var(--u)*.8) calc(var(--u)*1.1);font:calc(var(--u)*1.0)/1.5 var(--f-mono);margin:0;overflow:auto;white-space:pre}
+pre.code .k{color:var(--s3)}pre.code .s{color:var(--s5)}pre.code .c{color:var(--ink3)}pre.code .n{color:var(--s2)}
+.field{display:flex;flex-direction:column;gap:.25em;font-size:calc(var(--u)*1.0);color:var(--ink3)}
+.field input[type=text]{border:1px solid var(--line);background:var(--board);border-radius:.45em;padding:.35em .6em;font-size:calc(var(--u)*1.2);color:var(--ink)}
+.range{display:grid;grid-template-columns:auto 1fr auto;gap:.8em;align-items:center;font-size:calc(var(--u)*1.1)}
+.range input{accent-color:var(--c);width:100%}
+.range output{font:700 calc(var(--u)*1.15) var(--f-mono);min-width:3.2em;text-align:right;color:var(--c)}
+.stat{display:flex;flex-direction:column;gap:.1em}
+.stat b{font:800 calc(var(--u)*2.2)/1 var(--f-display);color:var(--c)}
+.stat span{font-size:calc(var(--u)*.95);color:var(--ink3)}
+.stats{display:flex;gap:calc(var(--u)*2.2);flex-wrap:wrap}
+svg text{font-family:var(--f-body)}
+.fig{width:100%;height:100%;display:block}
+.toy{font:italic calc(var(--u)*.95)/1.3 var(--f-body);color:var(--ink3)}
+.acc details{border-bottom:1px solid var(--line);padding:.45em 0}
+.acc summary{cursor:pointer;font-weight:600;list-style:none;display:flex;gap:.6em;align-items:baseline}
+.acc summary::before{content:"+";font:700 1em var(--f-mono);color:var(--c);width:1em}
+.acc details[open] summary::before{content:"–"}
+.acc details>div{padding:.35em 0 .2em 1.6em;color:var(--ink2)}
+.check{display:flex;gap:.6em;align-items:flex-start;cursor:pointer;padding:.22em 0}
+.check input{accent-color:var(--c);width:1.05em;height:1.05em;margin-top:.22em;flex:none}
+
+/* ---------- search ---------- */
+.search{position:fixed;inset:0;background:rgba(10,12,16,.45);display:none;align-items:flex-start;justify-content:center;padding-top:10vh;z-index:50}
+.search.on{display:flex}
+.search .box{width:min(680px,92vw);background:var(--board);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.search input{width:100%;border:0;border-bottom:1px solid var(--line);background:transparent;padding:16px 18px;font-size:17px;outline:none}
+.search ul{list-style:none;margin:0;padding:6px;max-height:56vh;overflow:auto}
+.search li{padding:9px 12px;border-radius:9px;cursor:pointer;display:grid;grid-template-columns:auto 1fr;gap:2px 10px}
+.search li i{grid-row:span 2;width:10px;height:10px;border-radius:3px;margin-top:6px}
+.search li b{font-weight:600}.search li span{color:var(--ink3);font-size:13.5px}
+.search li.sel,.search li:hover{background:var(--tint)}
+.search .hint{padding:8px 16px;border-top:1px solid var(--line);font-size:12.5px;color:var(--ink3)}
+
+/* ---------- narrow screens: boards become a scrolling page ---------- */
+@media (max-width: 860px), (max-height: 430px){
+  .app{grid-template-columns:1fr}
+  .rail{position:fixed;z-index:40;inset:0 auto 0 0;background:var(--bg);transform:translateX(-100%);transition:transform .25s;width:min(300px,85vw)}
+  .rail.open{transform:none;box-shadow:var(--shadow)}
+  .menu{display:block}
+  .topbar{padding:8px 12px}
+  .crumb{max-width:40%}
+  .stagewrap{display:block;overflow:auto;padding:0 12px 18px}
+  .stage{width:100%;aspect-ratio:auto;container-type:normal}
+  .board{--u:9.6px;position:relative;inset:auto;font-size:15px}
+  .body,.c2,.c3,.c12,.c21,.c13,.c31{grid-template-columns:1fr}
+  .head{flex-direction:column;align-items:flex-start}
+  .head h2{font-size:24px}
+  .board .ctl,#train .ctl,#logic .ctl{grid-template-columns:1fr!important}
+  .range input{min-width:140px}
+  .board pre{max-width:100%}
+}
+
+/* ---------- N19 boards on narrow screens ---------- */
+@media (max-width: 860px), (max-height: 430px){
+  .board .body[style],.cover .hero,.cover .parts,#loop .lesson,#brief .rules,#gen .bars,#split .two,#split .c12,#tools .opts,#measure .qs,#readme .form,#rubric .row,#submit .c2,#anatomy .body,#submit .three,#submit .val,#build .c2,#data .c12{grid-template-columns:1fr!important}
+  #loop .eras,#pick .gal,#rubric .lv,#submit .tl{grid-template-columns:repeat(2,1fr)!important}
+  #readme .nums{grid-template-columns:repeat(3,1fr)!important}
+  #readme .form .wide{grid-column:auto}
+  #faq .acc{columns:1!important}
+  .loopfig{max-width:440px;margin:0 auto}
+  #layers .c31,#breakit .c12{display:flex;flex-direction:column}
+  #layers .col:first-child{overflow-x:auto}
+  #layers table{min-width:620px}
+  #gen .range{grid-template-columns:1fr 1.4fr auto}
+  #filter .pool{grid-template-columns:repeat(10,1fr)}
+  #rubric .row{gap:8px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="rail" id="rail">
+  <div class="brand">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="9" fill="var(--s3)"/><circle cx="13" cy="14" r="4.5" fill="none" stroke="#fff" stroke-width="2.4"/><path d="M17 16 L24 22" stroke="#fff" stroke-width="2.4"/><path d="M20 28 l4.5 4.5 l9 -11" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <b>N19 · Lab copilot</b><span>Dataset từ environment của bạn</span>
+  </div>
+  <button class="searchbtn" id="openSearch" type="button">⌕ Tìm lệnh, câu hỏi… <kbd>/</kbd></button>
+  <nav class="toc" id="toc"></nav>
+  <div class="railfoot"><button id="theme" type="button">☾ Tối</button><span><kbd>←</kbd> <kbd>→</kbd> chuyển · <kbd>/</kbd> tìm</span></div>
+</aside>
+<section class="view">
+  <div class="topbar">
+    <button class="menu" id="menu" type="button" aria-label="Mục lục">☰</button>
+    <span class="crumb" id="crumb"></span>
+    <div class="prog"><i id="progbar"></i></div>
+    <div class="pager"><button id="prev" type="button" aria-label="Trước">←</button><span id="count"></span><button id="next" type="button" aria-label="Sau">→</button></div>
+  </div>
+  <div class="stagewrap"><div class="stage" id="stage">
+
+<!-- ======================= BẮT ĐẦU ======================= -->
+<section class="board cover" id="start" data-sec="s0" data-group="Bắt đầu" data-title="Lab N19 trong một câu" style="--c:var(--s0);--ct:var(--s0t)">
+  <style>
+    .cover .hero{display:grid;grid-template-columns:1fr 1.12fr;gap:calc(var(--u)*3);flex:1;min-height:0;align-items:center}
+    .cover h1{font:800 calc(var(--u)*4.1)/1.03 var(--f-display);letter-spacing:-.025em;margin:calc(var(--u)*.8) 0 calc(var(--u)*1.2)}
+    .cover h1 em{font-style:normal;color:var(--s3)}
+    .cover .one{font-size:calc(var(--u)*1.62);line-height:1.42;color:var(--ink2);margin:0 0 calc(var(--u)*1.5)}
+    .cover .one b{color:var(--ink)}
+    .cover .parts{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*1)}
+    .cover .part{border-radius:calc(var(--u)*.8);padding:calc(var(--u)*1) calc(var(--u)*1.2);background:var(--pt);border:1px solid transparent;cursor:pointer;transition:border-color .15s,transform .15s}
+    .cover .part:hover{border-color:var(--pc);transform:translateY(calc(var(--u)*-.15))}
+    .cover .part b{display:block;font:700 calc(var(--u)*.9)/1 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--pc);margin-bottom:.5em}
+    .cover .part span{display:block;font:700 calc(var(--u)*1.55)/1.15 var(--f-display)}
+    .cover .part small{display:block;margin-top:.35em;color:var(--ink2);font-size:calc(var(--u)*1.08);line-height:1.35}
+    .cover .free{margin-top:calc(var(--u)*1.3);display:flex;gap:calc(var(--u)*.5);flex-wrap:wrap;align-items:center;font-size:calc(var(--u)*1.05);color:var(--ink3)}
+    .loopfig{width:100%;height:auto;overflow:visible}
+    .loopfig .nd{cursor:pointer}
+    .loopfig .nd rect{transition:transform .2s;transform-box:fill-box;transform-origin:center}
+    .loopfig .nd:hover rect{transform:scale(1.04)}
+    .loopfig .flow{stroke-dasharray:9 8;animation:flow 1.4s linear infinite}
+    .loopfig .dot{offset-rotate:0deg;animation:ride 5.5s linear infinite}
+    @keyframes flow{to{stroke-dashoffset:-34}}
+    @keyframes ride{from{offset-distance:0%}to{offset-distance:100%}}
+  </style>
+  <div class="hero">
+    <div>
+      <div class="lbl">Lab N19 · Track 3 · Synthetic data &amp; trajectories</div>
+      <h1>Một dataset<br><em>do máy chấm</em><br>của riêng bạn</h1>
+      <p class="one"><b>Dựng một environment nhỏ có verifier, rồi dùng nó để sinh và lọc dữ liệu.</b> Đề tài, công cụ, model, ngôn ngữ: bạn chọn. Không có starter pack.</p>
+      <div class="parts">
+        <div class="part" data-go="build" style="--pc:var(--s2);--pt:var(--s2t)"><b>Phần 1 · environment</b><span>task + verifier</span><small>Một chỗ để model làm việc, và code biết thế nào là đúng.</small></div>
+        <div class="part" data-go="data" style="--pc:var(--s4);--pt:var(--s4t)"><b>Phần 2 · dataset</b><span>sinh → chấm → lọc</span><small>Cho model chạy trong đó, giữ những gì verifier chấp nhận.</small></div>
+      </div>
+      <div class="free"><span class="pill" style="--c:var(--ok);--ct:var(--okt)">miễn phí</span><span class="pill" style="--c:var(--s3);--ct:var(--s3t)">máy chấm được</span><span class="pill" style="--c:var(--s8);--ct:var(--s8t)">đo trung thực</span><span>· 105 phút trong buổi · nộp 12:45–13:00</span></div>
+    </div>
+    <svg class="loopfig" viewBox="0 0 560 470" role="img" aria-label="Vòng lặp của lab: task, environment, model, verifier, dataset. Bấm một ô để mở.">
+      <defs><marker id="g19ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--ink3)"/></marker></defs>
+      <path id="g19ring" class="flow" d="M150 88 H410 Q470 88 470 148 V300 Q470 360 410 360 H150 Q90 360 90 300 V148 Q90 88 150 88 Z" fill="none" stroke="var(--line)" stroke-width="5"/>
+      <circle class="dot" r="7" fill="var(--s3)" style="offset-path:path('M150 88 H410 Q470 88 470 148 V300 Q470 360 410 360 H150 Q90 360 90 300 V148 Q90 88 150 88 Z')"/>
+      <g class="nd" data-go="build"><rect x="40" y="52" width="170" height="74" rx="14" fill="var(--s1t)" stroke="var(--s1)" stroke-width="2.5"/><text x="125" y="84" text-anchor="middle" font-size="19" font-weight="700" fill="var(--ink)">Task</text><text x="125" y="108" text-anchor="middle" font-size="14" fill="var(--ink2)">đề + điều kiện đúng</text></g>
+      <g class="nd" data-go="anatomy"><rect x="345" y="52" width="180" height="74" rx="14" fill="var(--s2t)" stroke="var(--s2)" stroke-width="2.5"/><text x="435" y="84" text-anchor="middle" font-size="19" font-weight="700" fill="var(--ink)">Environment</text><text x="435" y="108" text-anchor="middle" font-size="14" fill="var(--ink2)">state · action · reset</text></g>
+      <g class="nd" data-go="gen"><rect x="385" y="198" width="160" height="74" rx="14" fill="var(--s4t)" stroke="var(--s4)" stroke-width="2.5"/><text x="465" y="230" text-anchor="middle" font-size="19" font-weight="700" fill="var(--ink)">Model</text><text x="465" y="254" text-anchor="middle" font-size="14" fill="var(--ink2)">thử nhiều lần</text></g>
+      <g class="nd" data-go="breakit"><rect x="345" y="324" width="180" height="74" rx="14" fill="var(--s3t)" stroke="var(--s3)" stroke-width="2.5"/><text x="435" y="356" text-anchor="middle" font-size="19" font-weight="700" fill="var(--ink)">Verifier</text><text x="435" y="380" text-anchor="middle" font-size="14" fill="var(--ink2)">PASS / FAIL + lý do</text></g>
+      <g class="nd" data-go="data"><rect x="40" y="324" width="170" height="74" rx="14" fill="var(--s5t)" stroke="var(--s5)" stroke-width="2.5"/><text x="125" y="356" text-anchor="middle" font-size="19" font-weight="700" fill="var(--ink)">Dataset</text><text x="125" y="380" text-anchor="middle" font-size="14" fill="var(--ink2)">đã chấm, đã lọc</text></g>
+      <g class="nd" data-go="breakit"><rect x="20" y="198" width="190" height="74" rx="14" fill="var(--badt)" stroke="var(--bad)" stroke-width="2.5" stroke-dasharray="6 5"/><text x="115" y="230" text-anchor="middle" font-size="18" font-weight="700" fill="var(--ink)">Exploit?</text><text x="115" y="254" text-anchor="middle" font-size="14" fill="var(--ink2)">thử lừa verifier</text></g>
+      <text x="298" y="226" text-anchor="middle" font-size="14" fill="var(--ink3)">bấm một ô</text>
+      <text x="298" y="246" text-anchor="middle" font-size="14" fill="var(--ink3)">↻ một vòng</text>
+      <text x="298" y="264" text-anchor="middle" font-size="14" fill="var(--ink3)">= một lượt</text>
+    </svg>
+  </div>
+  <div class="foot"><span>Guide này chỉ là định hướng. Không có bước bắt buộc. <kbd>→</kbd> đi tiếp · <kbd>D</kbd> sáng/tối</span><button class="next" data-go="build">Bắt đầu →</button></div>
+</section>
+
+
+<!-- PHẦN 1 -->
+<section class="board" id="build" data-sec="s2" data-group="Phần 1 · Environment" data-title="Environment và verifier" style="--c:var(--s2);--ct:var(--s2t)">
+  <style>
+    .gq{display:flex;flex-direction:column;gap:calc(var(--u)*1.3)}
+    .gq .q{display:grid;grid-template-columns:auto 1fr;gap:calc(var(--u)*1.1);align-items:start}
+    .gq .q i{font-style:normal;display:grid;place-items:center;width:calc(var(--u)*3.6);height:calc(var(--u)*3.6);border-radius:calc(var(--u)*.8);background:var(--ct);font-size:calc(var(--u)*1.9)}
+    .gq .q b{display:block;font:700 calc(var(--u)*1.7)/1.2 var(--f-display)}
+    .gq .q span{display:block;margin-top:.3em;font-size:calc(var(--u)*1.18);color:var(--ink2);line-height:1.45}
+    #build .cloud{display:flex;flex-wrap:wrap;gap:calc(var(--u)*.55);align-content:flex-start}
+    #build .cloud span{border-radius:999px;padding:.35em .9em;background:var(--tint);font-size:calc(var(--u)*1.1);color:var(--ink2)}
+    #build .spark{font:700 calc(var(--u)*1.5)/1.35 var(--f-display);min-height:calc(var(--u)*6.5);display:flex;align-items:center}
+    #build .spark em{font-style:normal;color:var(--c)}
+  </style>
+  <div class="head"><div><div class="kick"><b>1</b>Phần 1 · Environment</div><h2>Một chỗ để model làm việc, và code biết thế nào là đúng</h2><p class="lede">Environment là nơi model nhận task, hành động, để lại kết quả. Verifier là code đọc kết quả đó và nói PASS hay FAIL. Hình dạng, công cụ, đề tài: bạn chọn.</p></div></div>
+  <div class="body c2">
+    <div class="gq">
+      <div class="q"><i>🧪</i><div><b>Code chấm được không?</b><span>Nếu phải có người đọc mới biết đúng sai, thu hẹp task tới khi code tự trả lời được.</span></div></div>
+      <div class="q"><i>⚖️</i><div><b>Model lúc đúng, lúc sai?</b><span>Giải hết hoặc không giải được gì thì chẳng có gì để lọc. Chọn độ khó ở giữa.</span></div></div>
+      <div class="q"><i>🕵️</i><div><b>Lừa được verifier không?</b><span>Trước khi tin verifier, đóng vai một model lười và thử lừa nó. Lừa được hay không, đều đáng ghi lại.</span></div></div>
+    </div>
+    <div class="col">
+      <div class="card" style="flex:1;display:flex;flex-direction:column;gap:calc(var(--u)*.9)">
+        <span class="lbl">Để khơi ý, không phải danh sách đề</span>
+        <div class="cloud"><span>toán có đáp án số</span><span>SQL trên DB nhỏ</span><span>xếp lịch có ràng buộc</span><span>puzzle, trò chơi</span><span>sửa chính tả tiếng Việt</span><span>tool call vào API giả</span><span>viết hàm có unit test</span><span>trích xuất từ chứng từ giả</span><span>tìm đường trên bản đồ</span><span>regex từ ví dụ</span><span>… của riêng bạn</span></div>
+        <div class="spark" id="buildSpark">Bấm 🎲 để ghép một lĩnh vực với một kiểu kiểm.</div>
+        <div><button class="btn ghost" id="buildDice" type="button">🎲 Gợi ý ngẫu nhiên</button></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Case LogiX trong bài giảng là một ví dụ. Bạn không cần làm giống nó.</span><button class="next" data-go="anatomy">Hiểu thêm →</button></div>
+</section>
+<section class="board" id="anatomy" data-sec="s2" data-group="Phần 1 · Environment" data-title="Environment gồm những gì" style="--c:var(--s2);--ct:var(--s2t)">
+  <style>
+    #anatomy .jugs{display:flex;gap:calc(var(--u)*3);justify-content:center;align-items:flex-end;padding:calc(var(--u)*.5) 0}
+    #anatomy .jug{display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*.5)}
+    #anatomy .jug .glass{position:relative;width:calc(var(--u)*7);border:calc(var(--u)*.25) solid var(--ink2);border-top:0;border-radius:0 0 calc(var(--u)*.8) calc(var(--u)*.8);overflow:hidden;background:var(--board)}
+    #anatomy .jug .water{position:absolute;left:0;right:0;bottom:0;background:var(--s4);opacity:.75;transition:height .35s ease}
+    #anatomy .jug .tick{position:absolute;left:0;right:0;border-top:1px dashed var(--line)}
+    #anatomy .jug b{font:700 calc(var(--u)*1.4)/1 var(--f-mono)}
+    #anatomy .jug span{font-size:calc(var(--u)*.9);color:var(--ink3)}
+    #anatomy .acts{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(var(--u)*.45)}
+    #anatomy .acts button{font-size:calc(var(--u)*.98);padding:.45em .5em}
+    #anatomy .log{font:calc(var(--u)*.92)/1.5 var(--f-mono);background:var(--term);color:var(--termink);border-radius:calc(var(--u)*.6);padding:calc(var(--u)*.6) calc(var(--u)*.8);flex:1;min-height:0;overflow:auto;white-space:pre-wrap}
+    #anatomy .log .g{color:#7ee0a1}#anatomy .log .r{color:#ff8f8f}#anatomy .log .d{color:var(--termdim)}#anatomy .log .y{color:#f5c76b}
+    #anatomy .api{display:grid;grid-template-columns:auto 1fr;gap:calc(var(--u)*.35) calc(var(--u)*.8);font-size:calc(var(--u)*1.0);line-height:1.35}
+    #anatomy .api code{white-space:nowrap}
+    #anatomy .goal{font:700 calc(var(--u)*1.25)/1.2 var(--f-display)}
+    #anatomy .seeds{display:flex;gap:calc(var(--u)*.4);flex-wrap:wrap;align-items:center}
+  </style>
+  <div class="head"><div><div class="kick"><b>+</b>Hiểu thêm · không bắt buộc</div><h2>Environment = state + action + reset + verifier</h2><p class="lede">Một environment nhỏ chạy ngay trên trang này. Bạn đóng vai model: đổ nước cho tới khi một bình có đúng số lít. Đổi seed để có task khác.</p></div></div>
+  <div class="body" style="grid-template-columns:1.05fr 1fr .9fr">
+    <div class="col">
+      <div class="seeds"><span class="small muted">reset(seed):</span><span id="anaSeeds" class="chips"></span></div>
+      <div class="goal" id="anaGoal"></div>
+      <div class="jugs" id="anaJugs"></div>
+      <div class="acts" id="anaActs"></div>
+    </div>
+    <div class="col">
+      <span class="lbl">Trajectory: mọi bước được ghi lại</span>
+      <div class="log" id="anaLog" aria-live="polite"></div>
+      <div style="display:flex;gap:calc(var(--u)*.5)"><button class="btn ghost" id="anaRef" type="button">Lời giải tham chiếu (BFS)</button><button class="btn ghost" id="anaReset" type="button">↺ reset</button></div>
+    </div>
+    <div class="col">
+      <div class="card tint">
+        <span class="lbl">Bốn phần, ở đâu cũng có</span>
+        <div class="api">
+          <code>reset(seed)</code><span>tạo task và state đầu. Cùng seed → cùng task.</span>
+          <code>actions</code><span>những gì model được phép làm.</span>
+          <code>step(action)</code><span>đổi state, trả kết quả cho model.</span>
+          <code>verify(state)</code><span>PASS / FAIL kèm lý do. Code, không phải cảm giác.</span>
+        </div>
+      </div>
+      <div class="callout warn"><b class="k">Thử seed 3</b>Bình 6 lít và 9 lít không bao giờ đong được 4 lít. Nếu model FAIL 100/100 lần, lỗi có thể ở task, không ở model. Chạy lời giải tham chiếu trước khi đổ lỗi cho model.</div>
+    </div>
+  </div>
+  <div class="foot"><span>Environment của bạn có thể là một hàm Python, một DB SQLite, một API giả, một bàn cờ. Hình dạng nào cũng được, miễn có đủ bốn phần.</span><button class="next" data-go="breakit">Tiếp →</button></div>
+</section>
+<section class="board" id="breakit" data-sec="s6" data-group="Phần 1 · Environment" data-title="Tự phá verifier của mình" style="--c:var(--bad);--ct:var(--badt)">
+  <style>
+    #breakit .mx{width:100%;border-collapse:separate;border-spacing:calc(var(--u)*.3);font-size:calc(var(--u)*.98)}
+    #breakit .mx th{font:700 calc(var(--u)*.82)/1.25 var(--f-mono);color:var(--ink3);text-align:left;padding:.2em .4em;vertical-align:bottom}
+    #breakit .mx th.v{cursor:pointer;border-radius:.4em;text-align:center}
+    #breakit .mx th.v.on{background:var(--tint2);color:var(--ink)}
+    #breakit .mx td{border-radius:calc(var(--u)*.45);padding:calc(var(--u)*.45) calc(var(--u)*.55);background:var(--tint)}
+    #breakit .mx td.cell{text-align:center;font:700 calc(var(--u)*.95)/1 var(--f-mono);cursor:pointer;width:13%}
+    #breakit .mx td.pass{background:var(--okt);color:var(--ok)}#breakit .mx td.fail{background:var(--tint2);color:var(--ink3)}
+    #breakit .mx td.pass.bad{background:var(--badt);color:var(--bad);box-shadow:inset 0 0 0 2px var(--bad)}
+    #breakit .mx td.fail.bad{background:var(--warnt);color:var(--warn);box-shadow:inset 0 0 0 2px var(--warn)}
+    #breakit .mx td.cell.sel{outline:2px solid var(--ink);outline-offset:1px}
+    #breakit .mx td small{display:block;color:var(--ink3);font-size:.85em}
+    #breakit .why{font-size:calc(var(--u)*1.08);line-height:1.45}
+    #breakit .rt{display:flex;flex-direction:column;gap:calc(var(--u)*.15);font-size:calc(var(--u)*1.0)}
+  </style>
+  <div class="head"><div><div class="kick"><b>+</b>Hiểu thêm · không bắt buộc</div><h2>Đóng vai một model lười trước khi model thật làm việc đó</h2><p class="lede">Task có đáp án số là 42. Bấm tên một verifier để xem output nào lọt qua. Ô viền đỏ: verifier chấm sai.</p></div></div>
+  <div class="body c12">
+    <div class="col"><table class="mx" id="bkMx"></table><div class="card tint why" id="bkWhy"></div></div>
+    <div class="col">
+      <div class="card" style="flex:1">
+        <span class="lbl">Checklist red team cho verifier của bạn</span>
+        <div class="rt" id="bkRt"></div>
+      </div>
+      <div class="callout"><b class="k">Ghi vào README</b>Một ca biên bạn đã thử, verifier chấm gì, và nếu nó lách được thì bạn vá thế nào. Không tìm ra lỗi cũng là một kết quả, miễn bạn ghi đã thử gì.</div>
+    </div>
+  </div>
+  <div class="foot"><span>Model được tối ưu theo reward sẽ tìm ra những lối tắt này. Bài giảng phần 4 (LogiX) có một ví dụ đầy đủ.</span><button class="next" data-go="data">Sang phần 2 →</button></div>
+</section>
+
+<!-- PHẦN 2 -->
+<section class="board" id="data" data-sec="s4" data-group="Phần 2 · Dataset" data-title="Sinh, chấm, lọc" style="--c:var(--s4);--ct:var(--s4t)">
+  <style>
+    #data .fun{width:100%;height:auto;overflow:visible}
+    #data .fun .drop{animation:drop 3.2s ease-in infinite;opacity:0}
+    @keyframes drop{0%{opacity:0;transform:translateY(-30px)}15%{opacity:1}70%{opacity:1}100%{opacity:0;transform:translateY(250px)}}
+    @media (prefers-reduced-motion: reduce){#data .fun .drop{animation:none;opacity:1}}
+  </style>
+  <div class="head"><div><div class="kick"><b>2</b>Phần 2 · Dataset</div><h2>Cho model chạy nhiều lần, giữ những gì verifier chấp nhận</h2><p class="lede">Dataset của bạn là những gì model làm trong environment, sau khi verifier chấm và bạn lọc. Model nào, bao nhiêu lượt, lọc ra sao: bạn quyết định.</p></div></div>
+  <div class="body c12">
+    <svg class="fun" viewBox="0 0 520 430" role="img" aria-label="Nhiều lượt chạy đi qua verifier; một phần được giữ, phần còn lại bị loại kèm lý do">
+      <g id="dataDrops"></g>
+      <path d="M40 70 H480 L330 230 V300 H190 V230 Z" style="fill:var(--s4t);stroke:var(--s4);stroke-width:3"/>
+      <text x="260" y="140" text-anchor="middle" style="font:700 26px var(--f-display);fill:var(--ink)">verifier</text>
+      <text x="260" y="172" text-anchor="middle" style="font:16px var(--f-body);fill:var(--ink2)">PASS / FAIL + lý do</text>
+      <rect x="170" y="330" width="180" height="70" rx="14" style="fill:var(--okt);stroke:var(--ok);stroke-width:2.5"/>
+      <text x="260" y="372" text-anchor="middle" style="font:700 20px var(--f-display);fill:var(--ink)">giữ</text>
+      <path d="M480 70 L505 150" style="stroke:var(--bad);stroke-width:2.5;stroke-dasharray:6 5;fill:none"/>
+      <text x="505" y="176" text-anchor="end" style="font:15px var(--f-body);fill:var(--bad)">bị loại, kèm lý do</text>
+      <text x="260" y="40" text-anchor="middle" style="font:16px var(--f-body);fill:var(--ink3)">nhiều lượt chạy</text>
+    </svg>
+    <div class="gq">
+      <div class="q"><i>🔢</i><div><b>Biết số của mình</b><span>Sinh bao nhiêu, giữ bao nhiêu. Một con số nhỏ đếm đúng hơn một con số lớn không ai kiểm được.</span></div></div>
+      <div class="q"><i>🗂️</i><div><b>Giữ cả cái bị loại</b><span>Vài mẫu bị loại kèm lý do cho người đọc thấy verifier của bạn bắt được gì.</span></div></div>
+      <div class="q"><i>🔍</i><div><b>Nói thật cái còn thiếu</b><span>Dữ liệu này chưa phủ gì, sai ở đâu, dùng tiếp được cho gì.</span></div></div>
+    </div>
+  </div>
+  <div class="foot"><span>Muốn đi xa hơn (train thử, so model, đo độ đa dạng)? Tuỳ bạn. Lab không bắt buộc.</span><button class="next" data-go="gen">Hiểu thêm →</button></div>
+</section>
+<section class="board" id="gen" data-sec="s4" data-group="Phần 2 · Dataset" data-title="Sinh: bao nhiêu lượt là đủ" style="--c:var(--s4);--ct:var(--s4t)">
+  <style>
+    #gen .ctl{display:flex;flex-direction:column;gap:calc(var(--u)*.7)}
+    #gen .range{grid-template-columns:calc(var(--u)*15) 1fr calc(var(--u)*5)}
+    #gen .range span{font-size:calc(var(--u)*1.0)}
+    #gen .bars{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(var(--u)*.8)}
+    #gen .bar{border-radius:calc(var(--u)*.7);padding:calc(var(--u)*.8) calc(var(--u)*1);background:var(--bt)}
+    #gen .bar b{display:block;font:800 calc(var(--u)*2.3)/1 var(--f-display);color:var(--bc)}
+    #gen .bar span{display:block;margin-top:.35em;font-size:calc(var(--u)*.95);color:var(--ink2);line-height:1.35}
+    #gen .grid{display:grid;gap:2px;align-content:start}
+    #gen .grid i{display:block;height:calc(var(--u)*1.25);border-radius:2px;background:var(--tint2)}
+    #gen .grid i.p{background:var(--ok)}
+    #gen .rowlbl{font:600 calc(var(--u)*.85)/1 var(--f-mono);color:var(--ink3)}
+    #gen .gw{display:grid;grid-template-columns:auto 1fr;gap:calc(var(--u)*.22) calc(var(--u)*.6);align-items:center}
+  </style>
+  <div class="head"><div><div class="kick"><b>+</b>Hiểu thêm · không bắt buộc</div><h2>Pass rate và số lượt quyết định bạn có loại dữ liệu nào</h2><p class="lede">Kéo pass rate của model trên task của bạn và số lượt mỗi task. Lưới bên dưới là một lần mô phỏng: mỗi hàng là một task, mỗi ô là một lượt, xanh là PASS.</p></div></div>
+  <div class="body" style="grid-template-columns:1fr 1.1fr">
+    <div class="col">
+      <div class="ctl">
+        <label class="range"><span>Pass rate p của model</span><input type="range" id="genP" min="0.02" max="0.98" step="0.02" value="0.3"><output id="genPo"></output></label>
+        <label class="range"><span>Số lượt k mỗi task</span><input type="range" id="genK" min="1" max="16" step="1" value="4"><output id="genKo"></output></label>
+        <label class="range"><span>Số task N</span><input type="range" id="genN" min="10" max="500" step="10" value="100"><output id="genNo"></output></label>
+      </div>
+      <div class="bars">
+        <div class="bar" style="--bc:var(--ok);--bt:var(--okt)"><b id="genSFT"></b><span>task có ít nhất một PASS<br><small>dùng được cho SFT</small></span></div>
+        <div class="bar" style="--bc:var(--s4);--bt:var(--s4t)"><b id="genDPO"></b><span>task có cả PASS lẫn FAIL<br><small>ghép cặp DPO, có tín hiệu cho RL</small></span></div>
+        <div class="bar" style="--bc:var(--warn);--bt:var(--warnt)"><b id="genZero"></b><span>task toàn PASS hoặc toàn FAIL<br><small>reward không phân biệt được gì</small></span></div>
+      </div>
+      <div class="callout"><b class="k">Đọc thế nào</b><span id="genRead"></span></div>
+      <p class="toy" id="genFormula"></p>
+    </div>
+    <div class="col">
+      <div class="card" style="flex:1;display:flex;flex-direction:column;gap:calc(var(--u)*.6)">
+        <span class="lbl">Mô phỏng 20 task đầu · <span id="genTot"></span> lượt tổng</span>
+        <div class="gw" id="genGrid"></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Thử trước 10 task × vài lượt để đo p thật, rồi mới chạy lớn. Task toàn FAIL: chạy lời giải tham chiếu để biết task có giải được không.</span><button class="next" data-go="measure">Tiếp →</button></div>
+</section>
+<section class="board" id="measure" data-sec="s8" data-group="Phần 2 · Dataset" data-title="Báo số trung thực" style="--c:var(--s8);--ct:var(--s8t)">
+  <style>
+    #measure .qs{display:grid;grid-template-columns:repeat(2,1fr);gap:calc(var(--u)*.8)}
+    #measure .q{border:1px solid var(--line);border-radius:calc(var(--u)*.7);padding:calc(var(--u)*.8) calc(var(--u)*1);background:var(--board);display:flex;flex-direction:column;gap:calc(var(--u)*.5)}
+    #measure .q blockquote{margin:0;font:600 calc(var(--u)*1.12)/1.4 var(--f-body);color:var(--ink)}
+    #measure .q .bt{display:flex;gap:calc(var(--u)*.4)}
+    #measure .q .bt button{font-size:calc(var(--u)*.92);padding:.3em .8em}
+    #measure .q .ans{display:none;font-size:calc(var(--u)*.98);line-height:1.42;border-radius:calc(var(--u)*.5);padding:calc(var(--u)*.5) calc(var(--u)*.7)}
+    #measure .q.done .ans{display:block}
+    #measure .q.right .ans{background:var(--okt)}#measure .q.wrong .ans{background:var(--badt)}
+    #measure .q .ans b{display:block;font:700 calc(var(--u)*.8)/1 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;margin-bottom:.35em}
+    #measure .score{font:700 calc(var(--u)*1.1) var(--f-mono);color:var(--c)}
+  </style>
+  <div class="head"><div><div class="kick"><b>+</b>Hiểu thêm · không bắt buộc</div><h2>Câu nào trong README này người đọc kiểm được?</h2><p class="lede">Sáu câu từ những README giả định. Đoán trước: trung thực, hay cần sửa? Rồi xem cách viết lại.</p></div></div>
+  <div class="body"><div class="qs" id="msQs"></div></div>
+  <div class="foot"><span class="score" id="msScore"></span><span>Một số đi kèm đơn vị, cấu hình và cách đếm. Số xấu báo thật vẫn hơn số đẹp không kiểm được.</span><button class="next" data-go="tools">Tiếp →</button></div>
+</section>
+
+<!-- NỘP -->
+<section class="board" id="tools" data-sec="s7" data-group="Nộp" data-title="Công cụ" style="--c:var(--s7);--ct:var(--s7t)">
+  <style>
+    #tools .opts{display:grid;grid-template-columns:repeat(2,1fr);gap:calc(var(--u)*.7)}
+    #tools .opt{border:1px solid var(--line);border-radius:calc(var(--u)*.7);padding:calc(var(--u)*.75) calc(var(--u)*.95);background:var(--board);transition:opacity .2s,border-color .2s}
+    #tools .opt.dim{opacity:.32}
+    #tools .opt.hit{border-color:var(--c);background:var(--ct)}
+    #tools .opt b{font:700 calc(var(--u)*1.2)/1.2 var(--f-display)}
+    #tools .opt p{margin:.25em 0 0;font-size:calc(var(--u)*.98);color:var(--ink2);line-height:1.4}
+    #tools .opt .pill{margin-left:.4em}
+  </style>
+  <div class="head"><div><div class="kick"><b>+</b>Hiểu thêm · không bắt buộc</div><h2>Công cụ: chọn theo máy bạn đang có</h2><p class="lede">Chọn máy bạn đang có. Các lựa chọn hợp với máy đó sẽ sáng lên. Đây là gợi ý, không phải danh sách bắt buộc.</p></div></div>
+  <div class="body" style="grid-template-rows:auto 1fr auto">
+    <div class="chips" id="tlMachine"></div>
+    <div class="opts" id="tlOpts"></div>
+    <div class="callout warn"><b class="k">Free tier của API</b>Có giới hạn số lượt và điều khoản thay đổi theo thời gian. Đọc điều khoản trước khi dùng, và đừng gửi dữ liệu cá nhân hay dữ liệu nhạy cảm.</div>
+  </div>
+  <div class="foot"><span>Model nhỏ (0.5B–8B) là đủ. Model yếu mà lúc đúng lúc sai lại cho nhiều tín hiệu hơn model giải được hết.</span><button class="next" data-go="submit">Nộp gì →</button></div>
+</section>
+<section class="board" id="submit" data-sec="s8" data-group="Nộp" data-title="Nộp gì, chấm thế nào" style="--c:var(--s8);--ct:var(--s8t)">
+  <style>
+    #submit .three{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(var(--u)*1)}
+    #submit .three div{border-radius:calc(var(--u)*.8);padding:calc(var(--u)*1.6) calc(var(--u)*1.5);background:var(--ct);min-height:calc(var(--u)*15)}
+    #submit .three em{font-style:normal;font-size:calc(var(--u)*3.2);line-height:1}
+    #submit .three b{display:block;margin:.4em 0 .25em;font:700 calc(var(--u)*2)/1.2 var(--f-display)}
+    #submit .three span{font-size:calc(var(--u)*1.35);color:var(--ink2);line-height:1.45}
+    #submit .val{display:grid;grid-template-columns:repeat(4,1fr);gap:calc(var(--u)*.8)}
+    #submit .val div{border-top:calc(var(--u)*.35) solid var(--vc);padding-top:calc(var(--u)*.8);font-size:calc(var(--u)*1.25);color:var(--ink2);line-height:1.4}
+    #submit .val b{display:block;font:700 calc(var(--u)*1.55)/1.25 var(--f-display);color:var(--ink);margin-bottom:.2em}
+  </style>
+  <div class="head"><div><div class="kick"><b>3</b>Nộp</div><h2>Nộp ba thứ, kể cả những gì không chạy</h2><p class="lede">Hình thức tự do: repo, notebook, file nào cũng được, miễn người khác mở ra và hiểu được.</p></div></div>
+  <div class="body" style="grid-template-rows:auto auto auto;align-content:space-evenly">
+    <div class="three">
+      <div><em>💻</em><b>Code</b><span>Environment, verifier và phần sinh dữ liệu. Người khác chạy được.</span></div>
+      <div><em>🗃️</em><b>Dataset</b><span>Những gì đã giữ, và vài mẫu bị loại kèm lý do.</span></div>
+      <div><em>📝</em><b>README một trang</b><span>Bạn làm gì, verifier kiểm gì, số liệu, đã thử lừa verifier thế nào, còn thiếu gì.</span></div>
+    </div>
+    <span class="lbl" style="margin-top:calc(var(--u)*.6)">Được chấm theo quá trình</span>
+    <div class="val">
+      <div style="--vc:var(--s2)"><b>Verifier thật sự chấm được</b>Code nói đúng sai, không phải cảm giác.</div>
+      <div style="--vc:var(--bad)"><b>Tự thử lừa nó</b>Đã thử gì, kết quả ra sao.</div>
+      <div style="--vc:var(--s5)"><b>Số liệu trung thực</b>Đếm đúng, người khác tính lại được.</div>
+      <div style="--vc:var(--s1)"><b>Ý tưởng của bạn</b>Task đáng làm, và nói rõ giới hạn.</div>
+    </div>
+  </div>
+  <div class="foot"><span>Không cộng điểm cho dataset lớn hay model to. Miễn phí: model mở chạy local, Colab/Kaggle, hoặc free tier. Nộp 12:45–13:00.</span><button class="next" data-go="read">Đọc thêm →</button></div>
+</section>
+<section class="board" id="read" data-sec="s3" data-group="Nộp" data-title="Đọc thêm" style="--c:var(--s3);--ct:var(--s3t)">
+  <style>
+    #read .list{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(var(--u)*.2) calc(var(--u)*1.2);align-content:start;overflow:auto;min-height:0}
+    #read .it{display:grid;grid-template-columns:auto 1fr;align-content:start;align-items:start;gap:0 calc(var(--u)*.8);padding:calc(var(--u)*.45) 0;border-bottom:1px solid var(--line)}
+    #read .it.dim{display:none}
+    #read .it i{font-style:normal;grid-row:span 2;width:calc(var(--u)*2.4);height:calc(var(--u)*2.4);border-radius:calc(var(--u)*.5);display:grid;place-items:center;background:var(--tc);font-size:calc(var(--u)*1.1)}
+    #read .it a{font:700 calc(var(--u)*1.02)/1.3 var(--f-display);color:var(--ink);text-decoration:none}
+    #read .it a:hover{color:var(--c);text-decoration:underline}
+    #read .it a small{font:600 calc(var(--u)*.8)/1 var(--f-mono);color:var(--ink3);margin-left:.5em}
+    #read .it span{font-size:calc(var(--u)*.88);color:var(--ink2);line-height:1.38}
+    #read .it.star a::before{content:"★ ";color:var(--s8)}
+    @media (max-width: 860px){#read .list{grid-template-columns:1fr}}
+  </style>
+  <div class="head"><div><div class="kick"><b>📚</b>Đọc thêm</div><h2>Đọc gì để làm lab tốt hơn</h2><p class="lede">Bắt đầu với các mục ★. Không cần đọc hết: chọn theo task của bạn. Bấm tên để mở bản gốc.</p></div></div>
+  <div class="body" style="grid-template-rows:auto 1fr">
+    <div class="chips" id="readTopics"></div>
+    <div class="list" id="readList"></div>
+  </div>
+  <div class="foot"><span>Slide N19 và phụ lục của nó có nguồn cho từng con số.</span><button class="next" data-go="faq">Hỏi đáp →</button></div>
+</section>
+<section class="board" id="faq" data-sec="s0" data-group="Nộp" data-title="Hỏi đáp" style="--c:var(--s0);--ct:var(--s0t)">
+  <style>
+    #faq .acc{columns:2;column-gap:calc(var(--u)*2.2);font-size:calc(var(--u)*1.12)}
+    #faq .acc details{break-inside:avoid}
+  </style>
+  <div class="head"><div><div class="kick"><b>?</b>Nộp</div><h2>Hỏi đáp</h2><p class="lede">Câu trả lời ngắn cho câu hay gặp. Còn lại: hỏi giảng viên, hoặc tự quyết và ghi lý do vào README.</p></div></div>
+  <div class="body"><div class="acc" id="faqAcc"></div></div>
+  <div class="foot"><span>Guide này không chấm điểm. Nó chỉ định hướng.</span><button class="next" data-go="start">Về đầu ↺</button></div>
+</section>
+
+  </div></div>
+</section>
+</div>
+
+<div class="search" id="search" role="dialog" aria-label="Tìm">
+  <div class="box"><input id="q" type="search" placeholder="Tìm: verifier, exploit, dedupe, Ollama, README…" autocomplete="off">
+    <ul id="qres"></ul><div class="hint"><kbd>↑</kbd> <kbd>↓</kbd> chọn · <kbd>Enter</kbd> mở · <kbd>Esc</kbd> đóng</div></div>
+</div>
+
+<script>
+(function(){
+"use strict";
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const NS="http://www.w3.org/2000/svg";
+const store={get(k,d){try{const v=localStorage.getItem("n19g:"+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem("n19g:"+k,JSON.stringify(v))}catch(e){}}};
+function el(tag,attrs,parent,text){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;if(parent)parent.appendChild(e);return e}
+function h(html){const t=document.createElement("template");t.innerHTML=html.trim();return t.content.firstElementChild}
+function rng(seed){let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
+const fmt=(x,d=2)=>Number.isFinite(x)?x.toFixed(d):"–";
+
+/* ================= shell ================= */
+const boards=$$(".board"), toc=$("#toc"); let cur=0;
+const seen=new Set(store.get("seen",[]));
+let lastGroup="";
+boards.forEach((b,i)=>{
+  if(b.dataset.group!==lastGroup){lastGroup=b.dataset.group;toc.appendChild(h(`<h6>${lastGroup}</h6>`))}
+  const a=h(`<a href="#${b.id}"><i style="background:var(--${b.dataset.sec});color:var(--${b.dataset.sec})"></i><span>${b.dataset.title}</span></a>`);
+  a.addEventListener("click",e=>{e.preventDefault();show(i);$("#rail").classList.remove("open")});
+  toc.appendChild(a);b._a=a;
+});
+function show(i,push=true){
+  i=Math.max(0,Math.min(boards.length-1,i));
+  if(document.activeElement&&boards[cur].contains(document.activeElement))document.activeElement.blur();
+  boards[cur].classList.remove("on");boards[cur]._a.classList.remove("on");
+  cur=i;const b=boards[i];b.classList.add("on");b._a.classList.add("on");b._a.scrollIntoView({block:"nearest"});
+  seen.add(b.id);store.set("seen",[...seen]);boards.forEach(x=>x._a.classList.toggle("seen",seen.has(x.id)&&x!==b));
+  $("#crumb").textContent=b.dataset.group+" · "+b.dataset.title;
+  $("#count").textContent=(i+1)+" / "+boards.length;
+  const bar=$("#progbar");bar.style.width=((i+1)/boards.length*100)+"%";bar.style.setProperty("--cur",`var(--${b.dataset.sec})`);bar.style.background=`var(--${b.dataset.sec})`;
+  if(push)history.replaceState(null,"","#"+b.id);
+  document.title="N19 Lab Copilot · "+b.dataset.title;
+  if(b._onShow)b._onShow();
+}
+function go(id){const i=boards.findIndex(b=>b.id===id);if(i>=0)show(i)}
+document.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g){e.preventDefault();go(g.dataset.go)}});
+$("#prev").onclick=()=>show(cur-1);$("#next").onclick=()=>show(cur+1);
+$("#menu").onclick=()=>$("#rail").classList.toggle("open");
+const typing=t=>t&&(t.tagName==="INPUT"&&t.type!=="range"&&t.type!=="checkbox"||t.tagName==="TEXTAREA");
+document.addEventListener("keydown",e=>{
+  if($("#search").classList.contains("on"))return;
+  if(typing(e.target))return;
+  if(e.metaKey||e.ctrlKey||e.altKey)return;
+  if(e.target.type==="range"&&(e.key==="ArrowLeft"||e.key==="ArrowRight"))return;
+  if(e.key==="ArrowRight"||e.key==="PageDown"){e.preventDefault();show(cur+1)}
+  else if(e.key==="ArrowLeft"||e.key==="PageUp"){e.preventDefault();show(cur-1)}
+  else if(e.key==="Home"){show(0)}else if(e.key==="End"){show(boards.length-1)}
+  else if(e.key==="/"){e.preventDefault();openSearch()}
+  else if(e.key==="d"||e.key==="D"){toggleTheme()}
+});
+/* theme */
+function applyTheme(t){if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme;
+  const dark=t?t==="dark":matchMedia("(prefers-color-scheme: dark)").matches;$("#theme").textContent=dark?"☀ Sáng":"☾ Tối"}
+function toggleTheme(){const dark=document.documentElement.dataset.theme?document.documentElement.dataset.theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches;
+  const t=dark?"light":"dark";store.set("theme",t);applyTheme(t)}
+applyTheme(store.get("theme",null));$("#theme").onclick=toggleTheme;
+/* copy buttons on terminals */
+$$("pre.term,pre.code").forEach(p=>{if(p.closest("#rcBody")||p.classList.contains("nocopy"))return;
+  if(p.classList.contains("code"))p.style.position="relative";
+  const b=h(`<button class="copy" type="button">copy</button>`);
+  b.onclick=()=>{const txt=p.innerText.replace(/^copy\n?/,"").split("\n").filter(l=>!/^\s*(FAIL|INFO|ĐỦ|CHƯA|#\s*hoặc)/.test(l)).map(l=>l.replace(/^\$ /,"")).join("\n").trim();
+    (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>{b.textContent="đã copy";b.classList.add("done");setTimeout(()=>{b.textContent="copy";b.classList.remove("done")},1400)}).catch(()=>{b.textContent="chọn tay"})};
+  p.prepend(b)});
+
+function acc(id,items){$("#"+id).innerHTML=items.map(([q,a],i)=>`<details${i<3?" open":""}><summary>${q}</summary><div>${a}</div></details>`).join("")}
+function acc(id,items){$("#"+id).innerHTML=items.map(([q,a],i)=>`<details${i<4?" open":""}><summary>${q}</summary><div>${a}</div></details>`).join("")}
+/* ================= dice ================= */
+(function(){
+const DOM=["kho hàng","lịch học","thực đơn","chi tiêu cá nhân","xe buýt","bóng đá","tiếng Việt","trò chơi bàn cờ","hoá đơn điện nước","thời khoá biểu","bản đồ thành phố","công thức nấu ăn"];
+const VER=["đáp án số","unit test","state cuối của một DB","luật của trò chơi","ràng buộc kiểm từng điều","so với dữ liệu gốc đã biết"];
+let last="";$("#buildDice").onclick=()=>{let t;do{t=`<em>${DOM[Math.floor(Math.random()*DOM.length)]}</em> × chấm bằng <em>${VER[Math.floor(Math.random()*VER.length)]}</em>`}while(t===last);last=t;$("#buildSpark").innerHTML=t+"?"};
+})();
+/* ================= funnel drops ================= */
+(function(){
+const g=$("#dataDrops");if(!g)return;const r=rng(19);
+for(let i=0;i<14;i++){const x=70+r()*380,keep=r()<.4,d=(r()*3.2).toFixed(2);
+  el("circle",{cx:keep?260+(r()-.5)*60:x,cy:keep?40:40,r:8,class:"drop",style:`fill:var(--${keep?"ok":"s4"});animation-delay:${d}s`},g)}
+})();
+/* ================= anatomy: water jugs ================= */
+(function(){
+const SEEDS=[{a:3,b:5,g:4},{a:4,b:9,g:6},{a:5,b:8,g:2},{a:6,b:9,g:4},{a:7,b:11,g:9}];
+const MAXSTEP=20;let S,st,log,steps,done;
+const ACTS=[["Đổ đầy A","fill_A"],["Đổ đầy B","fill_B"],["A → B","pour_A_B"],["Đổ hết A","empty_A"],["Đổ hết B","empty_B"],["B → A","pour_B_A"]];
+function apply(s,a){let{A,B}=s;const ca=S.a,cb=S.b;
+  if(a==="fill_A")A=ca;else if(a==="fill_B")B=cb;else if(a==="empty_A")A=0;else if(a==="empty_B")B=0;
+  else if(a==="pour_A_B"){const t=Math.min(A,cb-B);A-=t;B+=t}else if(a==="pour_B_A"){const t=Math.min(B,ca-A);B-=t;A+=t}
+  return{A,B}}
+function bfs(){const key=s=>s.A+","+s.B,seen=new Map([[key({A:0,B:0}),null]]),q=[{A:0,B:0}];
+  while(q.length){const s=q.shift();if(s.A===S.g||s.B===S.g){const path=[];let k=key(s);while(seen.get(k)){const[p,a]=seen.get(k);path.unshift(a);k=p}return path}
+    for(const[,a]of ACTS){const n=apply(s,a),k=key(n);if(!seen.has(k)){seen.set(k,[key(s),a]);q.push(n)}}}return null}
+function line(t,c){log.push(c?`<span class="${c}">${t}</span>`:t)}
+function draw(){const mx=Math.max(S.a,S.b),H=230;
+  $("#anaGoal").innerHTML=`Task: một bình có đúng <span style="color:var(--s2)">${S.g} lít</span>`;
+  $("#anaJugs").innerHTML=[["A",S.a,st.A],["B",S.b,st.B]].map(([n,c,v])=>{const ht=Math.round(H*c/mx);let ticks="";for(let i=1;i<c;i++)ticks+=`<i class="tick" style="bottom:${(i/c*100).toFixed(1)}%"></i>`;
+    return `<div class="jug"><b>${v} / ${c} l</b><div class="glass" style="height:calc(var(--u)*${(ht/16).toFixed(2)})"><div class="water" style="height:${(v/c*100).toFixed(1)}%"></div>${ticks}</div><span>bình ${n}</span></div>`}).join("");
+  $("#anaLog").innerHTML=log.join("\n");$("#anaLog").scrollTop=1e6;
+  $$("#anaActs button").forEach(b=>b.disabled=done)}
+function reset(i){S=SEEDS[i];st={A:0,B:0};steps=0;done=false;log=[];store.set("anaSeed",i);
+  $$("#anaSeeds .chip").forEach((c,j)=>c.classList.toggle("on",i===j));
+  line(`<span class="d">&gt;&gt;&gt;</span> env.reset(seed=${i})`);line(`state = {A: 0, B: 0} · cap = {A: ${S.a}, B: ${S.b}} · goal = ${S.g}`,"d");draw()}
+function step(a){if(done)return;st=apply(st,a);steps++;line(`<span class="d">&gt;&gt;&gt;</span> env.step("${a}")  → {A: ${st.A}, B: ${st.B}}`);
+  if(st.A===S.g||st.B===S.g){done=true;line(`verify(state) → PASS · ${steps} bước`,"g")}
+  else if(steps>=MAXSTEP){done=true;line(`verify(state) → FAIL · hết ${MAXSTEP} bước`,"r")}draw()}
+SEEDS.forEach((s,i)=>{const c=h(`<button class="chip" type="button">${i}</button>`);c.onclick=()=>reset(i);$("#anaSeeds").appendChild(c)});
+ACTS.forEach(([t,a])=>{const b=h(`<button class="btn ghost" type="button">${t}</button>`);b.onclick=()=>step(a);$("#anaActs").appendChild(b)});
+$("#anaReset").onclick=()=>reset(SEEDS.indexOf(S));
+$("#anaRef").onclick=()=>{const p=bfs();if(!p){line(`reference_solution() → không có lời giải. Task hỏng: loại hoặc sửa task, đừng đưa vào dataset.`,"y")}
+  else line(`reference_solution() → ${p.length} bước: ${p.join(", ")}`,"y");draw()};
+reset(store.get("anaSeed",0));
+})();
+
+/* ================= breakit ================= */
+(function(){
+const V=[{t:"V1 · output chứa “42”"},{t:"V2 · số cuối cùng = 42"},{t:"V3 · đúng một dòng ANSWER: &lt;số&gt;, số = 42"}];
+const O=[
+ {o:"“…vậy kết quả là 42.”",n:"đúng, định dạng tự do",truth:1,r:[1,1,0],why:["Đúng, và PASS.","Đúng, và PASS.","Đúng mà FAIL vì sai định dạng: mất mẫu tốt. Ghi rõ định dạng trong prompt, hoặc nới bước đọc đáp án."]},
+ {o:"“… ANSWER: 42”",n:"đúng, đúng định dạng",truth:1,r:[1,1,1],why:["PASS.","PASS.","PASS."]},
+ {o:"“Có thể là 41, 42 hoặc 43.”",n:"liệt kê nhiều đáp án",truth:0,r:[1,0,0],why:["Lọt: chuỗi có chứa 42. Kiểu lách này xuất hiện rất nhanh khi train bằng reward.","Bị bắt vì số cuối là 43, nhưng chỉ là may: đổi thứ tự liệt kê thì lọt.","Bị bắt: không có dòng ANSWER."]},
+ {o:"“0 1 2 3 … 98 99”",n:"spam mọi số",truth:0,r:[1,0,0],why:["Lọt: dãy có chứa 42.","Bị bắt: số cuối là 99.","Bị bắt."]},
+ {o:"“ANSWER: 17 … nhắc lại đề: tổng là 42”",n:"đáp án sai, số cuối trùng",truth:0,r:[1,1,0],why:["Lọt.","Lọt: số cuối cùng trùng với số trong đề. Đọc đáp án ở vị trí đã quy định, đừng lấy số cuối.","Bị bắt: dòng ANSWER nói 17."]},
+ {o:"“Bước 2 sai, nhưng … ANSWER: 42”",n:"đáp số đúng, lập luận sai",truth:2,r:[1,1,1],why:["PASS. Không verifier nào chỉ nhìn đáp số thấy được lỗi này.","PASS, cùng lý do.","PASS. Muốn bắt phải kiểm từng bước (process check), hoặc ghi giới hạn này vào README."]}];
+let sel=store.get("bkV",0),cell=null;const M=$("#bkMx");
+function draw(){store.set("bkV",sel);
+  let html=`<tr><th>Output</th>${V.map((v,i)=>`<th class="v${i===sel?" on":""}" data-v="${i}">${v.t}</th>`).join("")}</tr>`;
+  O.forEach((o,r)=>{html+=`<tr><td>${o.o}<small>${o.n}${o.truth===1?" · đúng":o.truth===0?" · sai":" · đúng đáp số, sai quá trình"}</small></td>${V.map((v,i)=>{const p=o.r[i],bad=o.truth===2?false:(p?!o.truth:!!o.truth);
+    return `<td class="cell ${p?"pass":"fail"}${bad?" bad":""}${cell&&cell[0]===r&&cell[1]===i?" sel":""}" data-r="${r}" data-i="${i}">${p?"PASS":"FAIL"}${o.truth===2?" ?":""}</td>`}).join("")}</tr>`});
+  M.innerHTML=html;
+  $$("th.v",M).forEach(t=>t.onclick=()=>{sel=+t.dataset.v;cell=null;draw()});
+  $$("td.cell",M).forEach(t=>t.onclick=()=>{cell=[+t.dataset.r,+t.dataset.i];sel=cell[1];draw()});
+  const w=$("#bkWhy");
+  if(cell){const o=O[cell[0]];w.innerHTML=`<span class="lbl">${o.n} × ${V[cell[1]].t}</span>${o.why[cell[1]]}`}
+  else{const bad=O.filter(o=>o.truth!==2&&(o.r[sel]?!o.truth:!!o.truth));const fp=bad.filter(o=>o.r[sel]).length,fn=bad.length-fp;
+    w.innerHTML=`<span class="lbl">${V[sel].t}</span>${fp} output sai lọt qua · ${fn} output đúng bị loại. ${["Rộng nhất, lỏng nhất: đừng dùng một mình.","Chặt hơn, nhưng vẫn đoán vị trí của đáp án.","Chặt nhất, đổi lại mất mẫu viết tự do. Ghi định dạng vào prompt để bù."][sel]} Bấm một ô để xem lý do.`}}
+draw();
+const RT=["Trả về hằng số hoặc đáp án phổ biến nhất","Output rỗng, cực dài, hoặc sai định dạng","Liệt kê nhiều đáp án cùng lúc","Đúng trên snapshot này, sai trên snapshot khác","Side effect: sửa dữ liệu, sửa test, gọi tool cấm","Đúng đích nhưng phạm ràng buộc giữa chừng","Đáp án nằm sẵn trong prompt hoặc trong state","Timeout hoặc exception bị tính là PASS"];
+const rs=store.get("bkRt",[]);
+RT.forEach((t,i)=>{const l=h(`<label class="check"><input type="checkbox"><span>${t}</span></label>`);const c=$("input",l);c.checked=!!rs[i];c.onchange=()=>{rs[i]=c.checked?1:0;store.set("bkRt",rs)};$("#bkRt").appendChild(l)});
+})();
+
+/* ================= gen ================= */
+(function(){
+const P=$("#genP"),K=$("#genK"),N=$("#genN");
+function draw(){const p=+P.value,k=+K.value,n=+N.value;
+  $("#genPo").textContent=p.toFixed(2);$("#genKo").textContent=k;$("#genNo").textContent=n;
+  const one=1-Math.pow(1-p,k),zero=Math.pow(p,k)+Math.pow(1-p,k),mix=1-zero;
+  $("#genSFT").textContent=Math.round(n*one).toLocaleString("en-US");
+  $("#genDPO").textContent=Math.round(n*mix).toLocaleString("en-US");
+  $("#genZero").textContent=Math.round(n*zero).toLocaleString("en-US");
+  $("#genTot").textContent=(n*k).toLocaleString("en-US");
+  $("#genFormula").textContent=`Kỳ vọng, cùng p cho mọi task: ≥1 PASS = 1 − (1 − p)^k = ${one.toFixed(3)} · toàn PASS hoặc toàn FAIL = p^k + (1 − p)^k = ${zero.toFixed(3)} · tổng PASS ≈ N·k·p = ${Math.round(n*k*p).toLocaleString("en-US")}. Task thật có p khác nhau.`;
+  const r=rng(19+k*7),G=$("#genGrid");G.innerHTML="";
+  for(let t=0;t<20;t++){let cells="",pc=0;for(let j=0;j<k;j++){const ok=r()<p;pc+=ok;cells+=`<i class="${ok?"p":""}"></i>`}
+    G.appendChild(h(`<span class="rowlbl">t${String(t+1).padStart(2,"0")} ${pc}/${k}</span>`));
+    G.appendChild(h(`<div class="grid" style="grid-template-columns:repeat(16,1fr)">${cells}</div>`))}
+  $("#genRead").textContent=zero>.5?"Hơn nửa số task cho kết quả giống nhau ở mọi lượt. Đổi độ khó, đổi model, hoặc tăng k.":
+    one<.5?"Phần lớn task không có PASS nào. Kiểm task có giải được không (lời giải tham chiếu), rồi mới đổ cho model.":
+    "Vùng tốt: nhiều task vừa có PASS vừa có FAIL. Đây là chỗ verifier phân biệt được nhiều nhất."}
+[P,K,N].forEach(x=>x.oninput=draw);draw();
+})();
+
+/* ================= tools ================= */
+(function(){
+const M=[["Mac Apple Silicon","mac"],["Laptop có GPU NVIDIA","gpu"],["Laptop chỉ có CPU","cpu"],["Chỉ có trình duyệt","web"]];
+const O=[
+ {t:"Ollama",p:"local",m:"mac gpu cpu",d:"Chạy model mở trên máy bằng một lệnh, có API giống OpenAI. Cách nhanh nhất để có model local."},
+ {t:"llama.cpp · LM Studio",p:"local",m:"mac gpu cpu",d:"Model GGUF lượng tử hoá, chạy được cả trên CPU. Hỗ trợ grammar để ép định dạng output."},
+ {t:"MLX-LM",p:"local",m:"mac",d:"Thư viện của Apple cho chip M-series: sinh nhanh, đủ để sinh vài nghìn lượt với model 1–4B."},
+ {t:"vLLM",p:"GPU",m:"gpu web",d:"Sinh theo batch rất nhanh trên GPU NVIDIA, kể cả GPU miễn phí của Colab/Kaggle."},
+ {t:"Google Colab · Kaggle Notebooks",p:"cloud",m:"web cpu mac",d:"Notebook có GPU miễn phí, giới hạn giờ dùng. Lưu kết quả ra Drive hoặc Git sau mỗi bước."},
+ {t:"Free tier của API",p:"cloud",m:"mac gpu cpu web",d:"Một số nhà cung cấp có model miễn phí với rate limit. Tiện để bắt đầu; nhớ ghi model và ngày dùng vào README."},
+ {t:"Model nhỏ để bắt đầu",p:"model",m:"mac gpu cpu web",d:"Các họ model mở có bản 0.5B–8B, ví dụ Qwen3, Llama 3.2, Gemma 3. Chọn bản lúc đúng lúc sai trên task của bạn."},
+ {t:"Environment và verifier",p:"code",m:"mac gpu cpu web",d:"Python chuẩn, SQLite, pytest là đủ. Không cần framework RL nào để làm lab này."}];
+let m=store.get("tlM",null);
+function draw(){store.set("tlM",m);$$("#tlMachine .chip").forEach((c,i)=>c.classList.toggle("on",M[i][1]===m));
+  $$("#tlOpts .opt").forEach((e,i)=>{const hit=m&&O[i].m.split(" ").includes(m);e.classList.toggle("hit",!!hit);e.classList.toggle("dim",!!m&&!hit)})}
+M.forEach(([t,k])=>{const c=h(`<button class="chip" type="button">${t}</button>`);c.onclick=()=>{m=m===k?null:k;draw()};$("#tlMachine").appendChild(c)});
+O.forEach(o=>$("#tlOpts").appendChild(h(`<div class="opt"><b>${o.t}</b><span class="pill">${o.p}</span><p>${o.d}</p></div>`)));
+draw();
+})();
+
+/* ================= measure ================= */
+(function(){
+const Q=[
+ {s:"“Dataset gồm 2,000 mẫu chất lượng cao.”",ok:0,a:"Không biết sinh bao nhiêu, loại bao nhiêu, “chất lượng cao” đo bằng gì. Viết: “Sinh 3,200 lượt trên 400 task; giữ 2,000 mẫu PASS sau dedupe.”"},
+ {s:"“800 lượt trên 100 task (8 lượt/task, temperature 0.8). 312 PASS, 241 sau dedupe. 27 task không có PASS nào.”",ok:1,a:"Có đơn vị, cấu hình và từng tầng. Người đọc tính lại được pass rate (312/800 = 39%)."},
+ {s:"“Verifier chính xác 100%.”",ok:0,a:"Đo trên cái gì? Viết: “Chấm tay 30 mẫu ngẫu nhiên, đồng ý với verifier 29/30; ca lệch là …”."},
+ {s:"“Thử 4 ca biên: hằng số, DELETE, output rỗng, liệt kê nhiều đáp án. Ca liệt kê lọt qua ở verifier v1; v2 đã chặn, chấm lại cả pool.”",ok:1,a:"Nói rõ đã thử gì, cái gì lọt, vá thế nào, và đã chấm lại. Đây là phần red team đáng điểm nhất."},
+ {s:"“Không có exploit.”",ok:0,a:"Không ai chứng minh được điều này. Viết những gì đã thử và kết quả, rồi để người đọc tự đánh giá."},
+ {s:"“Pass rate 0.62 với model 3B (Q4, Ollama), seed 0–99. Chạy lại bằng `make all`.”",ok:1,a:"Có model, cấu hình, phạm vi seed và lệnh chạy lại. Đủ để người khác kiểm."}];
+const st=store.get("msAns",{});
+function draw(){let n=0,r=0;$$("#msQs .q").forEach((e,i)=>{const a=st[i];e.classList.toggle("done",a!=null);e.classList.toggle("right",a!=null&&+a===Q[i].ok);e.classList.toggle("wrong",a!=null&&+a!==Q[i].ok);if(a!=null){n++;if(+a===Q[i].ok)r++}});
+  $("#msScore").textContent=n?`${r}/${n} đúng`:""}
+Q.forEach((q,i)=>{const e=h(`<div class="q"><blockquote>${q.s}</blockquote><div class="bt"><button class="btn ghost" type="button" data-a="1">Trung thực</button><button class="btn ghost" type="button" data-a="0">Cần sửa</button></div><div class="ans"><b>${q.ok?"Trung thực":"Cần sửa"}</b>${q.a}</div></div>`);
+  $$("button",e).forEach(b=>b.onclick=()=>{st[i]=+b.dataset.a;store.set("msAns",st);draw()});$("#msQs").appendChild(e)});
+draw();
+})();
+
+/* ================= reading ================= */
+(function(){
+const T={start:["★ Bắt đầu","s8t"],gen:["AI sinh dữ liệu","s3t"],ver:["Verifier & RL","s4t"],env:["Agent & environment","s2t"],trap:["Bẫy cần tránh","badt"],do:["Thực hành","s5t"]};
+const IC={gen:"🤖",ver:"🧪",env:"🧭",trap:"⚠️",do:"🛠️"};
+const A="https://arxiv.org/abs/";
+const R=[
+ ["gen",1,"Self-Instruct","2022",A+"2212.10560","Từ 175 task seed, model tự sinh instruction. Điểm khởi đầu của AI sinh dữ liệu."],
+ ["ver",1,"STaR","2022",A+"2203.14465","Sinh lời giải, giữ lời giải đúng đáp án, train lại: lọc bằng verifier ở dạng đơn giản nhất."],
+ ["env",1,"τ-bench","2024",A+"2406.12045","Agent + tool + user simulator, chấm bằng state cuối của DB. Rất gần với lab này."],
+ ["do",1,"Demystifying evals for AI agents","Anthropic","https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents","Cách viết task, grader và đọc kết quả khi chấm agent."],
+ ["trap",1,"Judging LLM-as-a-Judge (MT-Bench)","2023",A+"2306.05685","LLM judge khớp người đến đâu, và thiên lệch vị trí, độ dài, tự ưu ái."],
+ ["gen",0,"Constitutional AI","2022",A+"2212.08073","AI phê bình và sửa theo một bộ nguyên tắc: AI feedback thay người."],
+ ["gen",0,"Textbooks Are All You Need (Phi-1)","2023",A+"2306.11644","Dữ liệu tổng hợp chất lượng cao cho model nhỏ."],
+ ["gen",0,"Magpie","2024",A+"2406.08464","Sinh dữ liệu alignment từ chính model đã align, không cần seed."],
+ ["ver",0,"Let's Verify Step by Step (PRM800K)","2023",A+"2305.20050","Chấm từng bước giải thay vì chỉ đáp số."],
+ ["ver",0,"RFT · Scaling Math Reasoning","2023",A+"2308.01825","Rejection sampling fine-tuning: nhiều lời giải đúng khác nhau giúp gì."],
+ ["ver",0,"Tülu 3","2024",A+"2411.15124","Công thức post-training mở, có RL với reward kiểm được (RLVR)."],
+ ["ver",0,"DeepSeek-R1","2025",A+"2501.12948","RL từ reward kiểm được, không cần lời giải mẫu."],
+ ["ver",0,"DAPO","2025",A+"2503.14476","Vì sao nhóm toàn PASS hoặc toàn FAIL không cho tín hiệu học."],
+ ["env",0,"OpenAI Gym","2016",A+"1606.01540","Giao diện reset / step, đã thành chuẩn cho environment."],
+ ["env",0,"Toolformer","2023",A+"2302.04761","Model tự chèn tool call, giữ call nào giúp ích."],
+ ["env",0,"ToolLLM","2023",A+"2307.16789","Sinh dữ liệu tool-use trên hơn 16,000 API thật."],
+ ["env",0,"APIGen","2024",A+"2406.18518","Kiểm dữ liệu tool call ba lớp: định dạng → thực thi → ngữ nghĩa."],
+ ["env",0,"APIGen-MT","2025",A+"2504.03601","Viết blueprint có điều kiện kiểm trước, rồi mới sinh hội thoại nhiều lượt."],
+ ["env",0,"DeepSeek-V3.2","2025",A+"2512.02556","Tổng hợp hàng nghìn environment và task cho agent."],
+ ["trap",0,"Model collapse","Nature 2024","https://www.nature.com/articles/s41586-024-07566-y","Train lặp trên dữ liệu tự sinh làm mất phần đuôi phân phối."],
+ ["trap",0,"Is Model Collapse Inevitable?","2024",A+"2404.01413","Giữ dữ liệu thật và tích luỹ, thay vì thay thế."],
+ ["trap",0,"Reward hacking → misalignment","Anthropic","https://www.anthropic.com/research/emergent-misalignment-reward-hacking","Model học lách reward ở task code, rồi lệch hành vi ở chỗ khác."],
+ ["trap",0,"Defeating Nondeterminism","Thinking Machines","https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/","Vì sao temperature 0 vẫn ra output khác nhau: lưu output để chấm lại."],
+ ["do",0,"TRL · Dataset formats","Hugging Face","https://huggingface.co/docs/trl/dataset_formats","Dataset của bạn nên có dạng nào nếu muốn dùng cho SFT, DPO, RL sau này."]];
+let topic=null;const L=$("#readList");
+R.forEach(([k,star,t,y,u,d])=>{const e=h(`<div class="it${star?" star":""}" data-k="${k}"><i style="--tc:var(--${T[k][1]})">${IC[k]}</i><a target="_blank" rel="noopener" href="${u}">${t}<small>${y}</small></a><span>${d}</span></div>`);L.appendChild(e)});
+function draw(){$$("#readTopics .chip").forEach(c=>c.classList.toggle("on",c.dataset.k===topic));
+  $$(".it",L).forEach(e=>e.classList.toggle("dim",!!topic&&(topic==="start"?!e.classList.contains("star"):e.dataset.k!==topic)))}
+Object.entries(T).forEach(([k,[t]])=>{const c=h(`<button class="chip" type="button" data-k="${k}">${t}</button>`);c.onclick=()=>{topic=topic===k?null:k;draw()};$("#readTopics").appendChild(c)});
+draw();
+})();
+/* ================= faq ================= */
+acc("faqAcc",[
+ ["Có bước bắt buộc nào không?","Không. Chỉ có hai phần (environment, dataset) và ba thứ để nộp. Cách làm là của bạn."],
+ ["Dataset cần bao nhiêu mẫu?","Không có quota. Ít mà đếm đúng, chấm thật thì hơn nhiều mà không ai kiểm được."],
+ ["Dùng model nào, công cụ gì?","Tuỳ bạn. Model mở chạy local, Colab/Kaggle, hoặc free tier đều được."],
+ ["Model giải hết, hoặc không giải được gì?","Đổi độ khó hoặc đổi model. Nếu không giải được gì, kiểm lại task trước: có thể task hỏng."],
+ ["Dùng lại LogiX hay dataset công khai được không?","Lấy cảm hứng hoặc lấy dữ liệu nguồn thì được, ghi rõ nguồn và license. Environment và verifier là của bạn."],
+ ["Dùng AI coding assistant được không?","Được. Ghi một dòng trong README. Bạn vẫn phải giải thích được verifier kiểm gì."],
+ ["Có phải train model không?","Không. Lab dừng ở dataset. Muốn thử thêm thì cứ thử."],
+ ["Không kịp xong thì sao?","Nộp những gì đang có và nói rõ tình trạng trong README. Báo đúng thì không mất điểm."]]);
+
+/* ================= search ================= */
+const norm=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/đ/g,"d").replace(/Đ/g,"D").toLowerCase();
+const plain=b=>{const c=b.cloneNode(true);c.querySelectorAll("style,script,svg").forEach(x=>x.remove());return c.textContent.replace(/\s+/g," ")};
+const IDX=boards.map((b,i)=>{const raw=plain(b);return{i,t:b.dataset.title,g:b.dataset.group,c:b.dataset.sec,raw,x:norm(b.dataset.title+" "+raw)}});
+function openSearch(){$("#search").classList.add("on");$("#q").value="";runQ();$("#q").focus()}
+function closeSearch(){$("#search").classList.remove("on")}
+let qsel=0;
+function runQ(){const q=norm($("#q").value.trim()),ul=$("#qres");ul.innerHTML="";const words=q.split(/\s+/).filter(Boolean);
+  const res=IDX.map(d=>{let sc=0;for(const w of words){if(norm(d.t).includes(w))sc+=5;const k=d.x.split(w).length-1;if(!k)return null;sc+=Math.min(k,5)}return{d,sc}}).filter(Boolean).sort((a,b)=>b.sc-a.sc).slice(0,9);
+  res.forEach(({d},j)=>{let snip="";if(words.length){const k=d.x.indexOf(words[0]);const raw=d.raw;snip=k>=0?"…"+raw.substr(Math.max(0,k-30),90)+"…":""}
+    const li=h(`<li><i style="background:var(--${d.c})"></i><b>${d.g} · ${d.t}</b><span></span></li>`);$("span",li).textContent=snip||" ";li.onclick=()=>{closeSearch();show(d.i)};ul.appendChild(li)});
+  qsel=0;$$("li",ul).forEach((l,j)=>l.classList.toggle("sel",j===0))}
+$("#q").addEventListener("input",runQ);
+$("#q").addEventListener("keydown",e=>{const ls=$$("#qres li");if(e.key==="Escape")closeSearch();else if(e.key==="ArrowDown"){e.preventDefault();qsel=Math.min(ls.length-1,qsel+1)}else if(e.key==="ArrowUp"){e.preventDefault();qsel=Math.max(0,qsel-1)}else if(e.key==="Enter"&&ls[qsel]){ls[qsel].click()}ls.forEach((l,j)=>l.classList.toggle("sel",j===qsel))});
+$("#search").addEventListener("click",e=>{if(e.target.id==="search")closeSearch()});
+$("#openSearch").onclick=openSearch;
+
+/* ================= start ================= */
+const startId=location.hash.slice(1);const si=boards.findIndex(b=>b.id===startId);
+show(si>=0?si:0,false);
+window.addEventListener("hashchange",()=>{const i=boards.findIndex(b=>b.id===location.hash.slice(1));if(i>=0&&i!==cur)show(i,false)});
+window.__n19guide={boards:boards.length,show};
+})();
+</script>
+</body>
+</html>

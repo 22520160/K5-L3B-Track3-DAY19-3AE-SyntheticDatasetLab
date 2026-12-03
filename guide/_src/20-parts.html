@@ -1,0 +1,194 @@
+
+<!-- PHẦN 1 -->
+<section class="board" id="build" data-sec="s2" data-group="Phần 1 · Environment" data-title="Environment và verifier" style="--c:var(--s2);--ct:var(--s2t)">
+  <style>
+    .gq{display:flex;flex-direction:column;gap:calc(var(--u)*1.3)}
+    .gq .q{display:grid;grid-template-columns:auto 1fr;gap:calc(var(--u)*1.1);align-items:start}
+    .gq .q i{font-style:normal;display:grid;place-items:center;width:calc(var(--u)*3.6);height:calc(var(--u)*3.6);border-radius:calc(var(--u)*.8);background:var(--ct);font-size:calc(var(--u)*1.9)}
+    .gq .q b{display:block;font:700 calc(var(--u)*1.7)/1.2 var(--f-display)}
+    .gq .q span{display:block;margin-top:.3em;font-size:calc(var(--u)*1.18);color:var(--ink2);line-height:1.45}
+    #build .cloud{display:flex;flex-wrap:wrap;gap:calc(var(--u)*.55);align-content:flex-start}
+    #build .cloud span{border-radius:999px;padding:.35em .9em;background:var(--tint);font-size:calc(var(--u)*1.1);color:var(--ink2)}
+    #build .spark{font:700 calc(var(--u)*1.5)/1.35 var(--f-display);min-height:calc(var(--u)*6.5);display:flex;align-items:center}
+    #build .spark em{font-style:normal;color:var(--c)}
+  </style>
+  <div class="head"><div><div class="kick"><b>1</b>Phần 1 · Environment</div><h2>Một chỗ để model làm việc, và code biết thế nào là đúng</h2><p class="lede">Environment là nơi model nhận task, hành động, để lại kết quả. Verifier là code đọc kết quả đó và nói PASS hay FAIL. Hình dạng, công cụ, đề tài: bạn chọn.</p></div></div>
+  <div class="body c2">
+    <div class="gq">
+      <div class="q"><i>🧪</i><div><b>Code chấm được không?</b><span>Nếu phải có người đọc mới biết đúng sai, thu hẹp task tới khi code tự trả lời được.</span></div></div>
+      <div class="q"><i>⚖️</i><div><b>Model lúc đúng, lúc sai?</b><span>Giải hết hoặc không giải được gì thì chẳng có gì để lọc. Chọn độ khó ở giữa.</span></div></div>
+      <div class="q"><i>🕵️</i><div><b>Lừa được verifier không?</b><span>Trước khi tin verifier, đóng vai một model lười và thử lừa nó. Lừa được hay không, đều đáng ghi lại.</span></div></div>
+    </div>
+    <div class="col">
+      <div class="card" style="flex:1;display:flex;flex-direction:column;gap:calc(var(--u)*.9)">
+        <span class="lbl">Để khơi ý, không phải danh sách đề</span>
+        <div class="cloud"><span>toán có đáp án số</span><span>SQL trên DB nhỏ</span><span>xếp lịch có ràng buộc</span><span>puzzle, trò chơi</span><span>sửa chính tả tiếng Việt</span><span>tool call vào API giả</span><span>viết hàm có unit test</span><span>trích xuất từ chứng từ giả</span><span>tìm đường trên bản đồ</span><span>regex từ ví dụ</span><span>… của riêng bạn</span></div>
+        <div class="spark" id="buildSpark">Bấm 🎲 để ghép một lĩnh vực với một kiểu kiểm.</div>
+        <div><button class="btn ghost" id="buildDice" type="button">🎲 Gợi ý ngẫu nhiên</button></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Case LogiX trong bài giảng là một ví dụ. Bạn không cần làm giống nó.</span><button class="next" data-go="anatomy">Hiểu thêm →</button></div>
+</section>
+<section class="board" id="anatomy" data-sec="s2" data-group="Phần 1 · Environment" data-title="Environment gồm những gì" style="--c:var(--s2);--ct:var(--s2t)">
+  <style>
+    #anatomy .jugs{display:flex;gap:calc(var(--u)*3);justify-content:center;align-items:flex-end;padding:calc(var(--u)*.5) 0}
+    #anatomy .jug{display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*.5)}
+    #anatomy .jug .glass{position:relative;width:calc(var(--u)*7);border:calc(var(--u)*.25) solid var(--ink2);border-top:0;border-radius:0 0 calc(var(--u)*.8) calc(var(--u)*.8);overflow:hidden;background:var(--board)}
+    #anatomy .jug .water{position:absolute;left:0;right:0;bottom:0;background:var(--s4);opacity:.75;transition:height .35s ease}
+    #anatomy .jug .tick{position:absolute;left:0;right:0;border-top:1px dashed var(--line)}
+    #anatomy .jug b{font:700 calc(var(--u)*1.4)/1 var(--f-mono)}
+    #anatomy .jug span{font-size:calc(var(--u)*.9);color:var(--ink3)}
+    #anatomy .acts{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(var(--u)*.45)}
+    #anatomy .acts button{font-size:calc(var(--u)*.98);padding:.45em .5em}
+    #anatomy .log{font:calc(var(--u)*.92)/1.5 var(--f-mono);background:var(--term);color:var(--termink);border-radius:calc(var(--u)*.6);padding:calc(var(--u)*.6) calc(var(--u)*.8);flex:1;min-height:0;overflow:auto;white-space:pre-wrap}
+    #anatomy .log .g{color:#7ee0a1}#anatomy .log .r{color:#ff8f8f}#anatomy .log .d{color:var(--termdim)}#anatomy .log .y{color:#f5c76b}
+    #anatomy .api{display:grid;grid-template-columns:auto 1fr;gap:calc(var(--u)*.35) calc(var(--u)*.8);font-size:calc(var(--u)*1.0);line-height:1.35}
+    #anatomy .api code{white-space:nowrap}
+    #anatomy .goal{font:700 calc(var(--u)*1.25)/1.2 var(--f-display)}
+    #anatomy .seeds{display:flex;gap:calc(var(--u)*.4);flex-wrap:wrap;align-items:center}
+  </style>
+  <div class="head"><div><div class="kick"><b>+</b>Hiểu thêm · không bắt buộc</div><h2>Environment = state + action + reset + verifier</h2><p class="lede">Một environment nhỏ chạy ngay trên trang này. Bạn đóng vai model: đổ nước cho tới khi một bình có đúng số lít. Đổi seed để có task khác.</p></div></div>
+  <div class="body" style="grid-template-columns:1.05fr 1fr .9fr">
+    <div class="col">
+      <div class="seeds"><span class="small muted">reset(seed):</span><span id="anaSeeds" class="chips"></span></div>
+      <div class="goal" id="anaGoal"></div>
+      <div class="jugs" id="anaJugs"></div>
+      <div class="acts" id="anaActs"></div>
+    </div>
+    <div class="col">
+      <span class="lbl">Trajectory: mọi bước được ghi lại</span>
+      <div class="log" id="anaLog" aria-live="polite"></div>
+      <div style="display:flex;gap:calc(var(--u)*.5)"><button class="btn ghost" id="anaRef" type="button">Lời giải tham chiếu (BFS)</button><button class="btn ghost" id="anaReset" type="button">↺ reset</button></div>
+    </div>
+    <div class="col">
+      <div class="card tint">
+        <span class="lbl">Bốn phần, ở đâu cũng có</span>
+        <div class="api">
+          <code>reset(seed)</code><span>tạo task và state đầu. Cùng seed → cùng task.</span>
+          <code>actions</code><span>những gì model được phép làm.</span>
+          <code>step(action)</code><span>đổi state, trả kết quả cho model.</span>
+          <code>verify(state)</code><span>PASS / FAIL kèm lý do. Code, không phải cảm giác.</span>
+        </div>
+      </div>
+      <div class="callout warn"><b class="k">Thử seed 3</b>Bình 6 lít và 9 lít không bao giờ đong được 4 lít. Nếu model FAIL 100/100 lần, lỗi có thể ở task, không ở model. Chạy lời giải tham chiếu trước khi đổ lỗi cho model.</div>
+    </div>
+  </div>
+  <div class="foot"><span>Environment của bạn có thể là một hàm Python, một DB SQLite, một API giả, một bàn cờ. Hình dạng nào cũng được, miễn có đủ bốn phần.</span><button class="next" data-go="breakit">Tiếp →</button></div>
+</section>
+<section class="board" id="breakit" data-sec="s6" data-group="Phần 1 · Environment" data-title="Tự phá verifier của mình" style="--c:var(--bad);--ct:var(--badt)">
+  <style>
+    #breakit .mx{width:100%;border-collapse:separate;border-spacing:calc(var(--u)*.3);font-size:calc(var(--u)*.98)}
+    #breakit .mx th{font:700 calc(var(--u)*.82)/1.25 var(--f-mono);color:var(--ink3);text-align:left;padding:.2em .4em;vertical-align:bottom}
+    #breakit .mx th.v{cursor:pointer;border-radius:.4em;text-align:center}
+    #breakit .mx th.v.on{background:var(--tint2);color:var(--ink)}
+    #breakit .mx td{border-radius:calc(var(--u)*.45);padding:calc(var(--u)*.45) calc(var(--u)*.55);background:var(--tint)}
+    #breakit .mx td.cell{text-align:center;font:700 calc(var(--u)*.95)/1 var(--f-mono);cursor:pointer;width:13%}
+    #breakit .mx td.pass{background:var(--okt);color:var(--ok)}#breakit .mx td.fail{background:var(--tint2);color:var(--ink3)}
+    #breakit .mx td.pass.bad{background:var(--badt);color:var(--bad);box-shadow:inset 0 0 0 2px var(--bad)}
+    #breakit .mx td.fail.bad{background:var(--warnt);color:var(--warn);box-shadow:inset 0 0 0 2px var(--warn)}
+    #breakit .mx td.cell.sel{outline:2px solid var(--ink);outline-offset:1px}
+    #breakit .mx td small{display:block;color:var(--ink3);font-size:.85em}
+    #breakit .why{font-size:calc(var(--u)*1.08);line-height:1.45}
+    #breakit .rt{display:flex;flex-direction:column;gap:calc(var(--u)*.15);font-size:calc(var(--u)*1.0)}
+  </style>
+  <div class="head"><div><div class="kick"><b>+</b>Hiểu thêm · không bắt buộc</div><h2>Đóng vai một model lười trước khi model thật làm việc đó</h2><p class="lede">Task có đáp án số là 42. Bấm tên một verifier để xem output nào lọt qua. Ô viền đỏ: verifier chấm sai.</p></div></div>
+  <div class="body c12">
+    <div class="col"><table class="mx" id="bkMx"></table><div class="card tint why" id="bkWhy"></div></div>
+    <div class="col">
+      <div class="card" style="flex:1">
+        <span class="lbl">Checklist red team cho verifier của bạn</span>
+        <div class="rt" id="bkRt"></div>
+      </div>
+      <div class="callout"><b class="k">Ghi vào README</b>Một ca biên bạn đã thử, verifier chấm gì, và nếu nó lách được thì bạn vá thế nào. Không tìm ra lỗi cũng là một kết quả, miễn bạn ghi đã thử gì.</div>
+    </div>
+  </div>
+  <div class="foot"><span>Model được tối ưu theo reward sẽ tìm ra những lối tắt này. Bài giảng phần 4 (LogiX) có một ví dụ đầy đủ.</span><button class="next" data-go="data">Sang phần 2 →</button></div>
+</section>
+
+<!-- PHẦN 2 -->
+<section class="board" id="data" data-sec="s4" data-group="Phần 2 · Dataset" data-title="Sinh, chấm, lọc" style="--c:var(--s4);--ct:var(--s4t)">
+  <style>
+    #data .fun{width:100%;height:auto;overflow:visible}
+    #data .fun .drop{animation:drop 3.2s ease-in infinite;opacity:0}
+    @keyframes drop{0%{opacity:0;transform:translateY(-30px)}15%{opacity:1}70%{opacity:1}100%{opacity:0;transform:translateY(250px)}}
+    @media (prefers-reduced-motion: reduce){#data .fun .drop{animation:none;opacity:1}}
+  </style>
+  <div class="head"><div><div class="kick"><b>2</b>Phần 2 · Dataset</div><h2>Cho model chạy nhiều lần, giữ những gì verifier chấp nhận</h2><p class="lede">Dataset của bạn là những gì model làm trong environment, sau khi verifier chấm và bạn lọc. Model nào, bao nhiêu lượt, lọc ra sao: bạn quyết định.</p></div></div>
+  <div class="body c12">
+    <svg class="fun" viewBox="0 0 520 430" role="img" aria-label="Nhiều lượt chạy đi qua verifier; một phần được giữ, phần còn lại bị loại kèm lý do">
+      <g id="dataDrops"></g>
+      <path d="M40 70 H480 L330 230 V300 H190 V230 Z" style="fill:var(--s4t);stroke:var(--s4);stroke-width:3"/>
+      <text x="260" y="140" text-anchor="middle" style="font:700 26px var(--f-display);fill:var(--ink)">verifier</text>
+      <text x="260" y="172" text-anchor="middle" style="font:16px var(--f-body);fill:var(--ink2)">PASS / FAIL + lý do</text>
+      <rect x="170" y="330" width="180" height="70" rx="14" style="fill:var(--okt);stroke:var(--ok);stroke-width:2.5"/>
+      <text x="260" y="372" text-anchor="middle" style="font:700 20px var(--f-display);fill:var(--ink)">giữ</text>
+      <path d="M480 70 L505 150" style="stroke:var(--bad);stroke-width:2.5;stroke-dasharray:6 5;fill:none"/>
+      <text x="505" y="176" text-anchor="end" style="font:15px var(--f-body);fill:var(--bad)">bị loại, kèm lý do</text>
+      <text x="260" y="40" text-anchor="middle" style="font:16px var(--f-body);fill:var(--ink3)">nhiều lượt chạy</text>
+    </svg>
+    <div class="gq">
+      <div class="q"><i>🔢</i><div><b>Biết số của mình</b><span>Sinh bao nhiêu, giữ bao nhiêu. Một con số nhỏ đếm đúng hơn một con số lớn không ai kiểm được.</span></div></div>
+      <div class="q"><i>🗂️</i><div><b>Giữ cả cái bị loại</b><span>Vài mẫu bị loại kèm lý do cho người đọc thấy verifier của bạn bắt được gì.</span></div></div>
+      <div class="q"><i>🔍</i><div><b>Nói thật cái còn thiếu</b><span>Dữ liệu này chưa phủ gì, sai ở đâu, dùng tiếp được cho gì.</span></div></div>
+    </div>
+  </div>
+  <div class="foot"><span>Muốn đi xa hơn (train thử, so model, đo độ đa dạng)? Tuỳ bạn. Lab không bắt buộc.</span><button class="next" data-go="gen">Hiểu thêm →</button></div>
+</section>
+<section class="board" id="gen" data-sec="s4" data-group="Phần 2 · Dataset" data-title="Sinh: bao nhiêu lượt là đủ" style="--c:var(--s4);--ct:var(--s4t)">
+  <style>
+    #gen .ctl{display:flex;flex-direction:column;gap:calc(var(--u)*.7)}
+    #gen .range{grid-template-columns:calc(var(--u)*15) 1fr calc(var(--u)*5)}
+    #gen .range span{font-size:calc(var(--u)*1.0)}
+    #gen .bars{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(var(--u)*.8)}
+    #gen .bar{border-radius:calc(var(--u)*.7);padding:calc(var(--u)*.8) calc(var(--u)*1);background:var(--bt)}
+    #gen .bar b{display:block;font:800 calc(var(--u)*2.3)/1 var(--f-display);color:var(--bc)}
+    #gen .bar span{display:block;margin-top:.35em;font-size:calc(var(--u)*.95);color:var(--ink2);line-height:1.35}
+    #gen .grid{display:grid;gap:2px;align-content:start}
+    #gen .grid i{display:block;height:calc(var(--u)*1.25);border-radius:2px;background:var(--tint2)}
+    #gen .grid i.p{background:var(--ok)}
+    #gen .rowlbl{font:600 calc(var(--u)*.85)/1 var(--f-mono);color:var(--ink3)}
+    #gen .gw{display:grid;grid-template-columns:auto 1fr;gap:calc(var(--u)*.22) calc(var(--u)*.6);align-items:center}
+  </style>
+  <div class="head"><div><div class="kick"><b>+</b>Hiểu thêm · không bắt buộc</div><h2>Pass rate và số lượt quyết định bạn có loại dữ liệu nào</h2><p class="lede">Kéo pass rate của model trên task của bạn và số lượt mỗi task. Lưới bên dưới là một lần mô phỏng: mỗi hàng là một task, mỗi ô là một lượt, xanh là PASS.</p></div></div>
+  <div class="body" style="grid-template-columns:1fr 1.1fr">
+    <div class="col">
+      <div class="ctl">
+        <label class="range"><span>Pass rate p của model</span><input type="range" id="genP" min="0.02" max="0.98" step="0.02" value="0.3"><output id="genPo"></output></label>
+        <label class="range"><span>Số lượt k mỗi task</span><input type="range" id="genK" min="1" max="16" step="1" value="4"><output id="genKo"></output></label>
+        <label class="range"><span>Số task N</span><input type="range" id="genN" min="10" max="500" step="10" value="100"><output id="genNo"></output></label>
+      </div>
+      <div class="bars">
+        <div class="bar" style="--bc:var(--ok);--bt:var(--okt)"><b id="genSFT"></b><span>task có ít nhất một PASS<br><small>dùng được cho SFT</small></span></div>
+        <div class="bar" style="--bc:var(--s4);--bt:var(--s4t)"><b id="genDPO"></b><span>task có cả PASS lẫn FAIL<br><small>ghép cặp DPO, có tín hiệu cho RL</small></span></div>
+        <div class="bar" style="--bc:var(--warn);--bt:var(--warnt)"><b id="genZero"></b><span>task toàn PASS hoặc toàn FAIL<br><small>reward không phân biệt được gì</small></span></div>
+      </div>
+      <div class="callout"><b class="k">Đọc thế nào</b><span id="genRead"></span></div>
+      <p class="toy" id="genFormula"></p>
+    </div>
+    <div class="col">
+      <div class="card" style="flex:1;display:flex;flex-direction:column;gap:calc(var(--u)*.6)">
+        <span class="lbl">Mô phỏng 20 task đầu · <span id="genTot"></span> lượt tổng</span>
+        <div class="gw" id="genGrid"></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Thử trước 10 task × vài lượt để đo p thật, rồi mới chạy lớn. Task toàn FAIL: chạy lời giải tham chiếu để biết task có giải được không.</span><button class="next" data-go="measure">Tiếp →</button></div>
+</section>
+<section class="board" id="measure" data-sec="s8" data-group="Phần 2 · Dataset" data-title="Báo số trung thực" style="--c:var(--s8);--ct:var(--s8t)">
+  <style>
+    #measure .qs{display:grid;grid-template-columns:repeat(2,1fr);gap:calc(var(--u)*.8)}
+    #measure .q{border:1px solid var(--line);border-radius:calc(var(--u)*.7);padding:calc(var(--u)*.8) calc(var(--u)*1);background:var(--board);display:flex;flex-direction:column;gap:calc(var(--u)*.5)}
+    #measure .q blockquote{margin:0;font:600 calc(var(--u)*1.12)/1.4 var(--f-body);color:var(--ink)}
+    #measure .q .bt{display:flex;gap:calc(var(--u)*.4)}
+    #measure .q .bt button{font-size:calc(var(--u)*.92);padding:.3em .8em}
+    #measure .q .ans{display:none;font-size:calc(var(--u)*.98);line-height:1.42;border-radius:calc(var(--u)*.5);padding:calc(var(--u)*.5) calc(var(--u)*.7)}
+    #measure .q.done .ans{display:block}
+    #measure .q.right .ans{background:var(--okt)}#measure .q.wrong .ans{background:var(--badt)}
+    #measure .q .ans b{display:block;font:700 calc(var(--u)*.8)/1 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;margin-bottom:.35em}
+    #measure .score{font:700 calc(var(--u)*1.1) var(--f-mono);color:var(--c)}
+  </style>
+  <div class="head"><div><div class="kick"><b>+</b>Hiểu thêm · không bắt buộc</div><h2>Câu nào trong README này người đọc kiểm được?</h2><p class="lede">Sáu câu từ những README giả định. Đoán trước: trung thực, hay cần sửa? Rồi xem cách viết lại.</p></div></div>
+  <div class="body"><div class="qs" id="msQs"></div></div>
+  <div class="foot"><span class="score" id="msScore"></span><span>Một số đi kèm đơn vị, cấu hình và cách đếm. Số xấu báo thật vẫn hơn số đẹp không kiểm được.</span><button class="next" data-go="tools">Tiếp →</button></div>
+</section>
