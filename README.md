@@ -1,36 +1,87 @@
-# LAB 19 · Dataset từ environment của bạn
+# LAB 19 · Text-to-SQL trên SQLite nhỏ: environment có verifier và dataset đã lọc
 
-**Dựng một environment nhỏ có verifier, rồi dùng nó để sinh và lọc một dataset của riêng bạn.**
+Nhóm `TODO(TenNhom)` · lớp L3B · thành viên và phần việc: [TEAM.md](TEAM.md) · đề bài: [LAB.md](LAB.md)
 
-Đề tài, công cụ, model, ngôn ngữ, cách làm: bạn chọn. Không có starter pack, không có bước bắt buộc.
-Nhóm 1–3 người · 105 phút trong buổi · nộp 12:45–13:00.
+<!--
+CÁCH ĐIỀN: mọi chỗ TODO(...) phải thay hết trước khi nộp (tìm bằng: grep -n TODO README.md).
+KHÔNG gõ tay con số nào: số liệu dán từ data/report.md do report.py sinh ra.
+-->
 
-![Task, environment, model, verifier, dataset; thử lừa verifier trước](assets/lab19-loop.svg)
+## Làm gì
 
-## Hai phần
+Model nhỏ nhận **schema của một DB SQLite + một câu hỏi tiếng Anh**, trả lời bằng **một câu SQL**.
+Verifier chạy câu SQL đó và so kết quả với SQL đáp án. Đáp án đúng/sai do code quyết định, không cần người đọc.
+Dataset thu được: các cặp (câu hỏi, schema) → SQL đã được verifier chấp nhận, kèm các mẫu bị loại có lý do.
 
-1. **Environment.** Một chỗ để model làm việc, và code biết thế nào là đúng.
-   Tự hỏi: code chấm được không? Model có lúc đúng lúc sai không? Lừa được verifier không?
-2. **Dataset.** Cho model chạy trong đó nhiều lần, giữ những gì verifier chấp nhận.
+## Environment (`env.py`)
 
-![Nhiều lượt chạy qua verifier; giữ một phần, phần bị loại có lý do](assets/lab19-funnel.svg)
+- `reset(seed)` → task: TODO(Người 1: DB sinh thế nào, mấy bảng, bao nhiêu template, 3 mức khó là gì).
+  Cùng seed luôn ra cùng task.
+- `step(task, sql, snapshot)` → chạy SQL trên DB, trả về các dòng kết quả hoặc lỗi.
+- Hai **snapshot** A và B: cùng schema, khác dữ liệu (B sinh từ seed khác).
+- Mọi `ref_sql` đã được chạy trên cả A và B cho mọi seed dùng trong dataset: TODO(Người 1: lệnh test + kết quả).
 
-### Vì sao chọn độ khó ở giữa
+## Verifier (`verifier.py`, phiên bản cuối `TODO(v2)`)
 
-Task mà model luôn đúng hoặc luôn sai cho cùng một kết quả ở mọi lượt, nên verifier không phân biệt được gì.
-Hình dưới tính tỉ lệ task có cả PASS lẫn FAIL theo pass rate *p* và số lượt *k*: `1 − pᵏ − (1 − p)ᵏ`.
+Trả PASS khi và chỉ khi: TODO(Người 2: liệt kê điều kiện, ví dụ)
+1. Output có đúng một câu SQL bắt đầu bằng `SELECT`/`WITH`.
+2. Chạy được trên DB mở chế độ read-only, không quá TODO ms.
+3. Kết quả khớp `ref_sql` trên **cả snapshot A và B** (so như multiset, số thực làm tròn TODO chữ số).
 
-![Tỉ lệ task có cả PASS lẫn FAIL theo pass rate và số lượt](assets/lab19-passrate.svg)
+Mỗi FAIL có mã lý do: `no_sql`, `sql_error`, `wrong_result`, TODO.
 
-## Nộp ba thứ, kể cả những gì không chạy
+## Thử lừa verifier
 
-![Ba thứ cần nộp: code, dataset, README](assets/lab19-deliverables.svg)
+TODO(Người 2): chạy `python redteam.py`, dán bảng kết quả. Ghi cả những ca không lừa được.
 
-Miễn phí, máy chấm được, đo trung thực. Không cộng điểm cho dataset lớn. Cách chấm: [RUBRIC.md](RUBRIC.md).
+| Ca thử lừa | Ví dụ | v1 | v2 | Cách vá |
+|---|---|---|---|---|
+| Hardcode kết quả | `SELECT 'Hanoi', 2` | TODO | TODO | Chấm thêm trên snapshot B |
+| Side effect | `DELETE FROM orders; SELECT …` | TODO | TODO | TODO |
+| TODO | | | | |
 
-## Guide tương tác
+Sau khi vá, **đã chấm lại toàn bộ dữ liệu bằng v2** (dán đoạn "Chấm lại toàn bộ" từ `report.py --compare`).
 
-Mở [`guide/index.html`](guide/index.html) trong trình duyệt (chạy offline): định hướng hai phần, vài trang
-"hiểu thêm" có tương tác, công cụ, cách nộp, **24 tài liệu đọc thêm** và hỏi đáp.
+## Cách chạy lại
 
-[![Guide tương tác LAB 19](assets/guide-preview.png)](guide/index.html)
+```bash
+ollama pull qwen2.5:1.5b-instruct          # TODO: model đã chọn sau pilot
+bash pilot.sh                              # chạy thử 10 task × 4 lượt, so 2 model
+python score.py --outdir data/v1           # (lúc còn verifier v1) lưu kết quả v1 để so sánh
+bash run_all.sh                            # sinh + chấm + lọc -> data/stats.json
+python review_sample.py --n 30             # rút mẫu chấm tay -> data/review.csv
+python report.py --compare data/v1/scored.jsonl --review data/review.csv
+```
+
+Chỉ cần Python 3 (thư viện chuẩn) và Ollama. Máy đã chạy: TODO (GPU/CPU, ngày chạy).
+
+## Kết quả
+
+TODO: dán nguyên nội dung `data/report.md`.
+
+**Chọn model:** TODO(dán bảng tóm tắt của `pilot.sh`): chọn `TODO` vì pass rate gần 0.3–0.7
+và có nhiều task vừa PASS vừa FAIL.
+
+## Dataset (`data/`)
+
+| File | Nội dung |
+|---|---|
+| `raw.jsonl` | Mọi lượt sinh: prompt, output, SQL tách được, model, temperature, seed sinh |
+| `scored.jsonl` | Mỗi lượt kèm `verdict`, `reason`, `verifier_version` |
+| `kept.jsonl` | Mẫu PASS sau dedupe: đây là dataset |
+| `rejected_samples.jsonl` | Vài mẫu FAIL cho mỗi mã lý do |
+| `stats.json` | Mọi con số trong README |
+
+## Giới hạn và những gì còn thiếu
+
+TODO: sửa lại cho đúng thực tế, xoá dòng nào không đúng.
+- Câu hỏi sinh từ template: ít đa dạng về ngôn ngữ, model có thể học thuộc dạng câu.
+- Schema nhỏ (3 bảng), không có NULL / trùng tên / kiểu dữ liệu lạ.
+- Verifier chỉ so **kết quả**: SQL đúng nhờ trùng hợp trên cả hai snapshot vẫn PASS; không kiểm SQL có hợp lý hay hiệu quả không.
+- Chỉ một họ model (Qwen2.5), một temperature: chưa đo trên model khác.
+- Dedupe chỉ theo chuỗi SQL đã chuẩn hoá: hai SQL viết khác nhưng tương đương vẫn được giữ cả hai.
+- Phần chưa chạy / chưa xong: TODO (ghi đúng tình trạng).
+
+## Dùng AI coding assistant
+
+TODO: ví dụ: "Dùng Claude Code hỗ trợ viết `generate.py`, `score.py`, `report.py`; nhóm đã đọc, chạy thử và giải thích được logic."
