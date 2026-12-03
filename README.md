@@ -159,3 +159,5 @@ TODO: sau khi Lĩnh và Chuẩn điền `data/review.csv`, dán đoạn "Chấm 
 
 TODO (mỗi người ghi phần của mình): Vĩnh dùng Claude Code hỗ trợ viết `generate.py`, `score.py`, `report.py`,
 `review_sample.py`, `pilot.sh`, `run_all.sh`; đã đọc, chạy thử và giải thích được logic.
+
+Phạm Lê Chuẩn dùng GitHub Copilot (AI coding assistant) hỗ trợ viết `verifier.py`, `redteam.py` và kiểm thử; đã đọc lại code và chạy test.

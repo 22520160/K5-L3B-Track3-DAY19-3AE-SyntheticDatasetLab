@@ -49,15 +49,21 @@ TODO
 
 ### Phần việc phụ trách
 
-TODO (Chuẩn tự viết): Phần 1 · verifier: `verifier.py`, `redteam.py`.
+Phần 1 · verifier: `verifier.py`, `redteam.py`; thêm lựa chọn chấm v1/v2 trong `score.py`.
 
 ### Đóng góp cụ thể
 
-TODO
+- Viết `verify_v1` làm bản đối chiếu; triển khai v2 kiểm tra một câu `SELECT`/`WITH` chỉ đọc, timeout, snapshot A/B, số cột, thứ tự kết quả và làm tròn số thực. Mọi reason dùng dạng `<mã>: <chi tiết>`.
+- Viết `redteam.py` thử hardcode kết quả, side effect, nhiều câu lệnh, SQL rỗng/sai định dạng, truy vấn đệ quy, thừa cột, sai thứ tự và làm tròn.
+- Chấm lại 160 lượt bằng cả hai phiên bản: v1 và v2 đều PASS 128 lượt, không có lượt đổi verdict. Chấm tay 15 mẫu của mình: 11 PASS, 4 FAIL; ghi chú trường hợp `LEFT JOIN` ở dòng 17 trong `data/review.csv`.
+- Dùng GitHub Copilot (AI coding assistant) hỗ trợ viết và kiểm tra verifier/red-team; đã xem lại code và chạy test.
 
 ### Bằng chứng
 
-TODO
+- Commit: `314f8cb` (v1), `f1668dd` (v2).
+- Chạy thử red-team: `python redteam.py`; kiểm thử: `python -m pytest tests/ -q`.
+- Chấm lại dataset: `python score.py --verifier-version v1 --raw data/raw.jsonl --outdir data/v1`, sau đó `python score.py --verifier-version v2 --raw data/raw.jsonl --outdir data`; so sánh bằng `python report.py --compare data/v1/scored.jsonl`.
+- Chấm tay: `python review_sample.py --check data/review.csv`.
 
 ## NgoChiVinh-2A202603724
 

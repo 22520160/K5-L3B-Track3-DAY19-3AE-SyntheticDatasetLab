@@ -67,28 +67,28 @@ FROM customers c
 JOIN orders o ON c.id = o.customer_id
 JOIN products p ON o.product_id = p.id
 GROUP BY c.name
-ORDER BY total_spent DESC;",,
+ORDER BY total_spent DESC;",FAIL,products.quantity khong ton tai; quantity thuoc orders.
 17,Chuan,s0022-L3-l3_top_spenders,3,qwen2.5:1.5b-instruct,"Find the 2 customers who spent the most in total (sum of quantity * price over all their orders, any status), highest first. Round total to 2 decimals. Return columns: name, total_spent.","SELECT c.name, ROUND(SUM(o.quantity * p.price), 2) AS total_spent FROM customers c JOIN orders o ON o.customer_id = c.id JOIN products p ON p.id = o.product_id GROUP BY c.id, c.name ORDER BY total_spent DESC LIMIT 2","SELECT c.name, COALESCE(SUM(o.quantity * p.price), 0) AS total_spent
 FROM customers c
 LEFT JOIN orders o ON c.id = o.customer_id
 LEFT JOIN products p ON o.product_id = p.id
 GROUP BY c.id, c.name
 ORDER BY total_spent DESC
-LIMIT 2;",,
+LIMIT 2;",PASS,"LEFT JOIN co the them khach 0 don, nhung top 2 o ca A va B trung ref."
 18,Chuan,s0024-L2-l2_qty_per_status,2,qwen2.5:1.5b-instruct,"For each order status, compute the total quantity of items ordered. Return columns: status, total_quantity (any order).","SELECT status, SUM(quantity) AS total_quantity FROM orders GROUP BY status","SELECT status, SUM(quantity) AS total_quantity
 FROM orders
-GROUP BY status;",,
+GROUP BY status;",PASS,
 19,Chuan,s0025-L2-l2_cities_having,3,qwen2.5:1.5b-instruct,"Which cities have at least 4 customers? Return columns: city, num_customers (any order).","SELECT city, COUNT(*) AS num_customers FROM customers GROUP BY city HAVING COUNT(*) >= 4","SELECT city, COUNT(id) AS num_customers
 FROM customers
 GROUP BY city
-HAVING COUNT(id) >= 4;",,
-20,Chuan,s0026-L2-l2_count_per_city,3,qwen2.5:1.5b-instruct,"For each city, count how many customers live there. Return columns: city, num_customers (any order).","SELECT city, COUNT(*) AS num_customers FROM customers GROUP BY city","SELECT city, COUNT(id) AS num_customers FROM customers GROUP BY city;",,
+HAVING COUNT(id) >= 4;",PASS,
+20,Chuan,s0026-L2-l2_count_per_city,3,qwen2.5:1.5b-instruct,"For each city, count how many customers live there. Return columns: city, num_customers (any order).","SELECT city, COUNT(*) AS num_customers FROM customers GROUP BY city","SELECT city, COUNT(id) AS num_customers FROM customers GROUP BY city;",PASS,
 21,Chuan,s0027-L3-l3_top_spenders,3,qwen2.5:1.5b-instruct,"Find the 2 customers who spent the most in total (sum of quantity * price over all their orders, any status), highest first. Round total to 2 decimals. Return columns: name, total_spent.","SELECT c.name, ROUND(SUM(o.quantity * p.price), 2) AS total_spent FROM customers c JOIN orders o ON o.customer_id = c.id JOIN products p ON p.id = o.product_id GROUP BY c.id, c.name ORDER BY total_spent DESC LIMIT 2","SELECT c.name, ROUND(SUM(p.price * o.quantity), 2) AS total_spent
 FROM customers c
 JOIN orders o ON c.id = o.customer_id
 JOIN products p ON o.product_id = p.id
 GROUP BY c.id, o.product_id
-ORDER BY total_spent DESC;",,
+ORDER BY total_spent DESC;",FAIL,GROUP BY them product_id lam tach tong theo san pham; cung thieu LIMIT 2.
 22,Chuan,s0030-L3-l3_top_spenders,0,qwen2.5:1.5b-instruct,"Find the 3 customers who spent the most in total (sum of quantity * price over all their orders, any status), highest first. Round total to 2 decimals. Return columns: name, total_spent.","SELECT c.name, ROUND(SUM(o.quantity * p.price), 2) AS total_spent FROM customers c JOIN orders o ON o.customer_id = c.id JOIN products p ON p.id = o.product_id GROUP BY c.id, c.name ORDER BY total_spent DESC LIMIT 3","SELECT 
     c.name AS name,
     ROUND(SUM(p.price * o.quantity), 2) AS total_spent
@@ -102,13 +102,13 @@ GROUP BY
     c.id, c.name
 ORDER BY 
     total_spent DESC
-LIMIT 3;",,
+LIMIT 3;",PASS,
 23,Chuan,s0030-L3-l3_top_spenders,2,qwen2.5:1.5b-instruct,"Find the 3 customers who spent the most in total (sum of quantity * price over all their orders, any status), highest first. Round total to 2 decimals. Return columns: name, total_spent.","SELECT c.name, ROUND(SUM(o.quantity * p.price), 2) AS total_spent FROM customers c JOIN orders o ON o.customer_id = c.id JOIN products p ON p.id = o.product_id GROUP BY c.id, c.name ORDER BY total_spent DESC LIMIT 3","SELECT T1.name, SUM(T2.quantity * T2.price) AS total_spent
 FROM customers AS T1
 JOIN orders AS T2 ON T1.id = T2.customer_id
 GROUP BY T1.id, T1.name
 ORDER BY total_spent DESC
-LIMIT 3;",,
+LIMIT 3;",FAIL,"T2 la orders, bang nay khong co cot price."
 24,Chuan,s0031-L3-l3_customers_min_orders,0,qwen2.5:1.5b-instruct,"Find customers who placed at least 3 orders (any status). Return columns: name, num_orders (any order).","SELECT c.name, COUNT(*) AS num_orders FROM customers c JOIN orders o ON o.customer_id = c.id GROUP BY c.id, c.name HAVING COUNT(*) >= 3","SELECT 
     c.name AS name, 
     COUNT(o.id) AS num_orders
@@ -119,15 +119,15 @@ JOIN
 GROUP BY 
     c.id, c.name
 HAVING 
-    COUNT(o.id) >= 3",,
+    COUNT(o.id) >= 3",PASS,
 25,Chuan,s0032-L2-l2_cities_having,1,qwen2.5:1.5b-instruct,"Which cities have at least 4 customers? Return columns: city, num_customers (any order).","SELECT city, COUNT(*) AS num_customers FROM customers GROUP BY city HAVING COUNT(*) >= 4","SELECT city, COUNT(*) as num_customers
 FROM customers
 GROUP BY city
-HAVING COUNT(*) >= 4;",,
+HAVING COUNT(*) >= 4;",PASS,
 26,Chuan,s0032-L2-l2_cities_having,2,qwen2.5:1.5b-instruct,"Which cities have at least 4 customers? Return columns: city, num_customers (any order).","SELECT city, COUNT(*) AS num_customers FROM customers GROUP BY city HAVING COUNT(*) >= 4","SELECT city, COUNT(id) AS num_customers
 FROM customers
 GROUP BY city
-HAVING COUNT(id) >= 4;",,
+HAVING COUNT(id) >= 4;",PASS,
 27,Chuan,s0034-L3-l3_category_cancelled,0,qwen2.5:1.5b-instruct,"For each product category, count the orders with status 'pending' for products in that category. Only include categories with at least one such order. Return columns: category, num_orders (any order).","SELECT p.category, COUNT(*) AS num_orders FROM orders o JOIN products p ON p.id = o.product_id WHERE o.status = 'pending' GROUP BY p.category","SELECT
     category,
     COUNT(*) AS num_orders
@@ -138,7 +138,7 @@ WHERE
 GROUP BY
     category
 HAVING
-    COUNT(*) > 0",,
+    COUNT(*) > 0",FAIL,orders khong co cot category; can JOIN products.
 28,Chuan,s0034-L3-l3_category_cancelled,2,qwen2.5:1.5b-instruct,"For each product category, count the orders with status 'pending' for products in that category. Only include categories with at least one such order. Return columns: category, num_orders (any order).","SELECT p.category, COUNT(*) AS num_orders FROM orders o JOIN products p ON p.id = o.product_id WHERE o.status = 'pending' GROUP BY p.category","SELECT
     p.category,
     COUNT(DISTINCT o.id) AS num_orders
@@ -151,8 +151,8 @@ WHERE
 GROUP BY
     p.category
 HAVING
-    COUNT(DISTINCT o.id) > 0",,
-29,Chuan,s0036-L1-l1_products_cat_price,2,qwen2.5:1.5b-instruct,"List the name and price of every product in category 'electronics' whose price is greater than 200. Return columns: name, price (any order).","SELECT name, price FROM products WHERE category = 'electronics' AND price > 200","SELECT name, price FROM products WHERE category = 'electronics' AND price > 200;",,
+    COUNT(DISTINCT o.id) > 0",PASS,
+29,Chuan,s0036-L1-l1_products_cat_price,2,qwen2.5:1.5b-instruct,"List the name and price of every product in category 'electronics' whose price is greater than 200. Return columns: name, price (any order).","SELECT name, price FROM products WHERE category = 'electronics' AND price > 200","SELECT name, price FROM products WHERE category = 'electronics' AND price > 200;",PASS,
 30,Chuan,s0037-L2-l2_count_per_city,1,qwen2.5:1.5b-instruct,"For each city, count how many customers live there. Return columns: city, num_customers (any order).","SELECT city, COUNT(*) AS num_customers FROM customers GROUP BY city","SELECT city, COUNT(id) AS num_customers
 FROM customers
-GROUP BY city;",,
+GROUP BY city;",PASS,
