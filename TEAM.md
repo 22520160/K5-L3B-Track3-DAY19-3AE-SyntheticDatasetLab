@@ -94,4 +94,4 @@ Ban đầu đặt `env.py` / `verifier.py` bản tạm để pipeline chạy đ�
 - Commit: `135b17a` (pipeline sinh/chấm), `39b1f53` (README khung, `report.py`, `pilot.sh`).
 - Chạy thử: `bash pilot.sh` → `data/pilot/*/stats.json`.
 - Chạy lại toàn bộ: `bash run_all.sh` → `data/stats.json`; in số liệu: `python report.py`.
-- Phần chưa xong tại thời điểm viết: TODO (ghi đúng tình trạng lúc nộp).
+- Phần chưa xong: không còn; mọi bước trong `run_all.sh` đã chạy, số liệu trong README sinh từ `data/report.md`.

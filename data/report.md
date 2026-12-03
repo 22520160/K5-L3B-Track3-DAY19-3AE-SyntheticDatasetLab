@@ -37,5 +37,6 @@ PASS: 128 → 128. PASS→FAIL: 0, FAIL→PASS: 0.
 
 ### Chấm tay
 
-Chưa chấm: `data/review.csv` chưa có dòng nào điền `human_label`.
+Rút ngẫu nhiên (`review_sample.py`, seed 0), người chấm không thấy kết quả verifier: verifier đồng ý với người 30/30 = 100.0%.
+
 

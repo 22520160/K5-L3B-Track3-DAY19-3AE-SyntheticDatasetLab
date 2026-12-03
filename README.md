@@ -2,7 +2,7 @@
 
 Nhóm `3AE` · lớp L3B · thành viên và phần việc: [TEAM.md](TEAM.md) · đề bài: [LAB.md](LAB.md)
 
-<!-- Số liệu trong README lấy từ data/report.md (report.py sinh), không gõ tay. Còn TODO: grep -n TODO README.md -->
+<!-- Số liệu trong README lấy từ data/report.md và data/review.csv (report.py sinh), không gõ tay. -->
 
 ## Làm gì
 
@@ -123,7 +123,13 @@ Chọn `qwen2.5:1.5b-instruct`: 7B giải đúng mọi lượt nên verifier kh�
 
 ### Chấm tay
 
-TODO: sau khi Lĩnh và Chuẩn điền `data/review.csv`, dán đoạn "Chấm tay" từ `data/report.md` vào đây.
+Rút ngẫu nhiên (`review_sample.py`, seed 0), người chấm không thấy kết quả verifier: verifier đồng ý với người 30/30 = 100.0%.
+Mẫu gồm 25 lượt người chấm PASS và 5 lượt FAIL; Lĩnh và Chuẩn mỗi người 15 dòng (`data/review.csv`, cột `reviewer`).
+
+Cần đọc con số này cẩn thận: 30 mẫu là ít, phần lớn là PASS, và người chấm là thành viên nhóm (biết verifier
+kiểm gì, được xem `ref_sql`), nên đây không phải đánh giá độc lập. Một ca đáng chú ý (dòng 17): SQL dùng `LEFT JOIN`
+thay vì `JOIN`, khác nghĩa với `ref_sql` (có thể gồm khách chưa có đơn), nhưng top 2 trên cả snapshot A và B trùng đáp án
+nên verifier PASS và người chấm cũng chấp nhận. Đây là ví dụ thật cho giới hạn "SQL khác nghĩa nhưng trùng kết quả vẫn PASS".
 
 ## Dataset (`data/`)
 
@@ -147,17 +153,17 @@ TODO: sau khi Lĩnh và Chuẩn điền `data/review.csv`, dán đoạn "Chấm 
 - Lỗi của model chủ yếu là **bịa tên cột** (`no such column`), số còn lại là sai kết quả: dataset ít ví dụ về lỗi logic tinh vi.
 - Câu hỏi sinh từ 15 template, tiếng Anh: ít đa dạng ngôn ngữ, model có thể học thuộc dạng câu.
 - Schema nhỏ (3 bảng, 10–30 dòng), không có NULL hay kiểu dữ liệu lạ.
-- Verifier chỉ so **kết quả** trên 2 snapshot: SQL sai nhưng trùng kết quả trên cả hai vẫn PASS; chỉ kiểm **số cột**,
+- Verifier chỉ so **kết quả** trên 2 snapshot: SQL khác nghĩa nhưng trùng kết quả trên cả hai vẫn PASS (ví dụ `LEFT JOIN` ở mục Chấm tay); chỉ kiểm **số cột**,
   không kiểm tên cột; số thực làm tròn 2 chữ số nên lệch nhỏ hơn 0.005 vẫn PASS.
 - **Dedupe** chỉ theo chuỗi SQL đã chuẩn hoá (128 PASS → 75 giữ): ở temperature 0.8 model hay lặp lại đúng một câu;
   hai SQL viết khác nhưng tương đương vẫn được giữ cả hai.
 - Một model (Qwen2.5 1.5B), một temperature; output của Ollama với cùng seed có thể khác giữa các máy/GPU,
   nên số liệu tái lập từ `data/raw.jsonl` đã commit chứ không đảm bảo khi sinh lại.
-- Phần chưa xong: TODO (ghi đúng tình trạng lúc nộp, ví dụ chấm tay).
+- Mọi phần đã chạy. Chưa làm (ngoài phạm vi lab): kiểm từng bước/ý nghĩa SQL (process check), so nhiều model hay temperature, train thử trên dataset.
 
 ## Dùng AI coding assistant
 
-TODO (mỗi người ghi phần của mình): Vĩnh dùng Claude Code hỗ trợ viết `generate.py`, `score.py`, `report.py`,
+Ngô Chí Vĩnh dùng Claude Code hỗ trợ viết `generate.py`, `score.py`, `report.py`,
 `review_sample.py`, `pilot.sh`, `run_all.sh`; đã đọc, chạy thử và giải thích được logic.
 
 Phạm Lê Chuẩn dùng GitHub Copilot (AI coding assistant) hỗ trợ viết `verifier.py`, `redteam.py` và kiểm thử; đã đọc lại code và chạy test.
