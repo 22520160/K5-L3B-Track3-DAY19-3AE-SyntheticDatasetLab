@@ -6,11 +6,12 @@
 Ghi ra man hinh va data/report.md; dan nguyen doan do vao README.
 """
 import argparse
-import csv
 import json
 import os
 import sys
 from collections import Counter
+
+from review_sample import load_review
 
 sys.stdout.reconfigure(encoding="utf-8")  # console Windows mac dinh cp1252, khong in duoc tieng Viet
 
@@ -96,17 +97,18 @@ def section_compare(old_path, new_path):
     return out
 
 
-def section_review(path):
-    with open(path, encoding="utf-8-sig", newline="") as f:
-        rows = [r for r in csv.DictReader(f) if r["human_label"].strip()]
-    agree = [r for r in rows if r["human_label"].strip().upper() == r["verdict"]]
+def section_review(path, scored_path):
+    rows = load_review(path, scored_path)
+    if not rows:
+        return ["### Chấm tay", "", f"Chưa chấm: `{path}` chưa có dòng nào điền `human_label`.", ""]
+    agree =[r for r in rows if r["human_label"] == r["verdict"]]
     out = ["### Chấm tay", "",
-           f"Rút ngẫu nhiên (`review_sample.py`, seed 0), người chấm độc lập: verifier đồng ý "
-           f"{pct(len(agree), len(rows))}.", ""]
+           f"Rút ngẫu nhiên (`review_sample.py`, seed 0), người chấm không thấy kết quả verifier: "
+           f"verifier đồng ý với người {pct(len(agree), len(rows))}.", ""]
     for r in rows:
-        if r not in agree:
-            out.append(f"- Lệch ở {r['task_id']}#{r['attempt']}: verifier {r['verdict']}, "
-                       f"người {r['human_label'].upper()}. {r['note']}")
+        if r["human_label"] != r["verdict"]:
+            out.append(f"- Lệch ở #{r['id']} {r['task_id']} lần {r['attempt']}: verifier {r['verdict']}, "
+                       f"người {r['human_label']}. {r['note']}")
     return out + [""]
 
 
@@ -127,11 +129,11 @@ def main():
     if a.compare:
         lines += section_compare(a.compare, os.path.join(a.dir, "scored.jsonl"))
     if a.review:
-        lines += section_review(a.review)
+        lines += section_review(a.review, os.path.join(a.dir, "scored.jsonl"))
 
     text = "\n".join(lines)
     out = a.out or os.path.join(a.dir, "report.md")
-    with open(out, "w", encoding="utf-8") as f:
+    with open(out, "w", encoding="utf-8", newline="\n") as f:
         f.write(text + "\n")
     print(text)
     print(f"\n(-> {out})")

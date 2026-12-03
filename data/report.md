@@ -35,3 +35,7 @@ Lỗi gọi model (không có trong raw, đã chạy lại): 0.
 
 PASS: 128 → 128. PASS→FAIL: 0, FAIL→PASS: 0.
 
+### Chấm tay
+
+Chưa chấm: `data/review.csv` chưa có dòng nào điền `human_label`.
+

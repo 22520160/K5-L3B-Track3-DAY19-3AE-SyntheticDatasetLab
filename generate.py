@@ -92,7 +92,7 @@ def main():
     total, new, errors = len(seeds) * args.k, 0, 0
     t0 = time.time()
 
-    with open(args.out, "a", encoding="utf-8") as f:
+    with open(args.out, "a", encoding="utf-8", newline="\n") as f:
         for seed in seeds:
             task = reset(seed)
             prompt = build_prompt(task)
@@ -110,7 +110,7 @@ def main():
                     # Loi goi model (Ollama tat, timeout...): ghi ra file rieng, KHONG ghi vao
                     # raw.jsonl, de lan chay lai (resume) thu lai luot nay.
                     errors += 1
-                    with open(args.out + ".errors.jsonl", "a", encoding="utf-8") as ef:
+                    with open(args.out + ".errors.jsonl", "a", encoding="utf-8", newline="\n") as ef:
                         ef.write(json.dumps({**row, "gen_error": f"{type(e).__name__}: {e}"},
                                             ensure_ascii=False) + "\n")
                     continue

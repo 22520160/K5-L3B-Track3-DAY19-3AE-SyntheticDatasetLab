@@ -71,9 +71,10 @@ Ban đầu đặt `env.py` / `verifier.py` bản tạm để pipeline chạy đ�
 - `generate.py`: gọi model qua Ollama (local), mỗi task `k` lượt, ghi `data/raw.jsonl` gồm prompt, output, SQL tách được, model, temperature, seed sinh (`seed*1000+attempt`). Sinh tách khỏi chấm: đổi verifier chỉ cần chấm lại, không gọi model lại. Lỗi gọi model ghi ra file riêng và được chạy lại, không trộn vào dữ liệu.
 - `score.py`: chấm từng lượt bằng `verifier.verify`, dedupe mẫu PASS (cùng task + cùng SQL đã chuẩn hoá) → `kept.jsonl`, giữ vài mẫu FAIL mỗi mã lý do → `rejected_samples.jsonl`, mọi số liệu → `stats.json`.
 - `report.py`: sinh đoạn số liệu cho README từ `stats.json` (không gõ tay số), so sánh verifier cũ → mới, kết quả chấm tay.
-- Chạy thử chọn model (seed 0–9, 4 lượt/task, temperature 0.8, verifier tạm `v0-stub`): `qwen2.5:1.5b-instruct` PASS 31/40, có 4/10 task vừa PASS vừa FAIL; `qwen2.5:7b-instruct` PASS 40/40, không task nào có FAIL → chọn 1.5b.
-- Chạy đầy đủ: seed 0–39, 4 lượt/task (160 lượt), `qwen2.5:1.5b-instruct`. Số sinh / giữ / loại: TODO (cập nhật từ `data/stats.json` sau khi chấm bằng verifier cuối).
-- Dùng AI coding assistant (Claude Code) hỗ trợ viết `generate.py`, `score.py`, `report.py`, `review_sample.py`, `pilot.sh`; đã đọc, chạy thử và giải thích được logic.
+- Chạy thử chọn model (seed 0–9, 4 lượt/task, temperature 0.8; chấm lại bằng v2 ra cùng số): `qwen2.5:1.5b-instruct` PASS 31/40, có 4/10 task vừa PASS vừa FAIL; `qwen2.5:7b-instruct` PASS 40/40, không task nào có FAIL → chọn 1.5b.
+- Chạy đầy đủ: seed 0–39, 4 lượt/task, `qwen2.5:1.5b-instruct`. Sinh 160 lượt, tách được SQL 160, verifier v2 PASS 128, giữ 75 sau dedupe; loại 32 lượt (`sql_error` 22, chủ yếu model bịa tên cột; `wrong_result` 10). Chấm lại bằng v1 cũng ra 128 PASS: v2 không đổi kết quả nào trên dữ liệu thật.
+- `run_all.sh` chạy một lệnh từ sinh → chấm v1 → chấm v2 → `report.md`; `review_sample.py` rút 30 mẫu chấm tay không kèm kết quả verifier (chấm mù).
+- Dùng AI coding assistant (Claude Code) hỗ trợ viết `generate.py`, `score.py`, `report.py`, `review_sample.py`, `pilot.sh`, `run_all.sh`; đã đọc, chạy thử và giải thích được logic.
 
 ### Bằng chứng
 

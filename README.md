@@ -2,10 +2,7 @@
 
 Nhóm `3AE` · lớp L3B · thành viên và phần việc: [TEAM.md](TEAM.md) · đề bài: [LAB.md](LAB.md)
 
-<!--
-CÁCH ĐIỀN: mọi chỗ TODO(...) phải thay hết trước khi nộp (tìm bằng: grep -n TODO README.md).
-KHÔNG gõ tay con số nào: số liệu dán từ data/report.md do report.py sinh ra.
--->
+<!-- Số liệu trong README lấy từ data/report.md (report.py sinh), không gõ tay. Còn TODO: grep -n TODO README.md -->
 
 ## Làm gì
 
@@ -67,44 +64,98 @@ PASS: 128 → 128. PASS→FAIL: 0, FAIL→PASS: 0.
 ## Cách chạy lại
 
 ```bash
-ollama pull qwen2.5:1.5b-instruct
-bash pilot.sh
-python score.py --verifier-version v1 --raw data/raw.jsonl --outdir data/v1
-python score.py --verifier-version v2 --raw data/raw.jsonl --outdir data
-python report.py --compare data/v1/scored.jsonl
-python review_sample.py --n 30
-python report.py --compare data/v1/scored.jsonl --review data/review.csv
+ollama pull qwen2.5:1.5b-instruct   # model đã chọn (xem "Chọn model")
+bash pilot.sh                       # chạy thử 2 model, seed 0–9 × 4 lượt -> data/pilot/
+bash run_all.sh                     # sinh -> chấm v1 (data/v1/) -> chấm v2 (data/) -> data/report.md
+python review_sample.py --n 30      # rút 30 mẫu chấm tay (không kèm kết quả verifier) -> data/review.csv
+python review_sample.py --check data/review.csv
+python -m pytest tests/ -q          # test environment + verifier
 ```
 
-Chỉ cần Python 3 (thư viện chuẩn) và Ollama. Máy đã chạy: TODO (GPU/CPU, ngày chạy).
+`data/raw.jsonl` đã commit, nên `run_all.sh` bỏ qua bước gọi model (đã có đủ lượt) và chỉ chấm lại:
+người khác chạy lại ra đúng các số dưới đây mà không cần GPU. Xoá `data/raw.jsonl` để sinh lại từ đầu.
+Chỉ cần Python 3 (thư viện chuẩn; `pytest` cho test) và Ollama.
+Máy đã sinh dữ liệu: Windows 11, Intel Core Ultra 9 185H, RTX 4050 Laptop 6 GB, Ollama 0.40.19, ngày 2026-12-03.
 
 ## Kết quả
 
-TODO: dán nguyên nội dung `data/report.md`.
+### Số liệu (sinh tự động bởi `report.py` từ `data/raw.jsonl`, verifier `v2`)
 
-**Chọn model:** TODO(dán bảng tóm tắt của `pilot.sh`): chọn `TODO` vì pass rate gần 0.3–0.7
-và có nhiều task vừa PASS vừa FAIL.
+Cấu hình: model `qwen2.5:1.5b-instruct`; temperature 0.8; 4 lượt/task; seed 0–39. Chạy lại: `bash run_all.sh`.
+
+| Tầng | Số lượt |
+|---|--:|
+| Sinh (model trả lời) | 160 |
+| Tách được SQL | 160 |
+| Verifier PASS | 128 |
+| Giữ sau dedupe (cùng task + cùng SQL chuẩn hoá) | 75 |
+
+Lỗi gọi model (không có trong raw, đã chạy lại): 0.
+
+**`qwen2.5:1.5b-instruct`**: pass rate 128/160 = 80.0%. 40 task: toàn PASS 24, toàn FAIL 1, vừa PASS vừa FAIL 15.
+
+| Mức | Lượt | PASS | Pass rate |
+|---|--:|--:|--:|
+| 1 | 36 | 32 | 88.9% |
+| 2 | 60 | 50 | 83.3% |
+| 3 | 64 | 46 | 71.9% |
+
+| Lý do FAIL | Số lượt |
+|---|--:|
+| `sql_error` | 22 |
+| `wrong_result` | 10 |
+
+### Vài mẫu bị loại (từ `data/rejected_samples.jsonl`)
+
+| Task | Câu hỏi | SQL của model | Lý do |
+|---|---|---|---|
+| s0001-L3-l3_top_spenders | Find the 2 customers who spent the most in total (sum of qu… | `SELECT name, ROUND(SUM(quantity * price), 2) AS total_spent FROM customers JOIN…` | sql_error: snapshot A: OperationalError: no such column: price |
+| s0001-L3-l3_top_spenders | Find the 2 customers who spent the most in total (sum of qu… | `SELECT c.name, SUM(p.price * o.quantity) AS total_spent FROM customers c JOIN o…` | wrong_result: result differs from reference on snapshot A |
+
+**Chọn model** (chạy thử seed 0–9, 4 lượt/task, temperature 0.8, chấm bằng v2; `bash pilot.sh`):
+
+| Model | Pass rate | Task toàn PASS | Task toàn FAIL | Task vừa PASS vừa FAIL |
+|---|--:|--:|--:|--:|
+| `qwen2.5:1.5b-instruct` | 31/40 = 77.5% | 5 | 1 | 4 |
+| `qwen2.5:7b-instruct` | 40/40 = 100.0% | 10 | 0 | 0 |
+
+Chọn `qwen2.5:1.5b-instruct`: 7B giải đúng mọi lượt nên verifier không lọc được gì; 1.5B lúc đúng lúc sai.
+
+### Chấm tay
+
+TODO: sau khi Lĩnh và Chuẩn điền `data/review.csv`, dán đoạn "Chấm tay" từ `data/report.md` vào đây.
 
 ## Dataset (`data/`)
 
 | File | Nội dung |
 |---|---|
 | `raw.jsonl` | Mọi lượt sinh: prompt, output, SQL tách được, model, temperature, seed sinh |
-| `scored.jsonl` | Mỗi lượt kèm `verdict`, `reason`, `verifier_version` |
-| `kept.jsonl` | Mẫu PASS sau dedupe: đây là dataset |
-| `rejected_samples.jsonl` | Vài mẫu FAIL cho mỗi mã lý do |
-| `stats.json` | Mọi con số trong README |
+| `scored.jsonl` | Mỗi lượt kèm `verdict`, `reason`, `verifier_version` (v2) |
+| `kept.jsonl` | **Dataset**: mẫu PASS sau dedupe |
+| `rejected_samples.jsonl` | Tối đa 3 mẫu FAIL cho mỗi mã lý do |
+| `stats.json`, `report.md` | Mọi con số trong README |
+| `v1/` | Cùng dữ liệu chấm bằng verifier v1, để so sánh |
+| `pilot/` | Dữ liệu chạy thử chọn model |
+| `review.csv` | 30 mẫu chấm tay |
 
 ## Giới hạn và những gì còn thiếu
 
-TODO: sửa lại cho đúng thực tế, xoá dòng nào không đúng.
-- Câu hỏi sinh từ template: ít đa dạng về ngôn ngữ, model có thể học thuộc dạng câu.
-- Schema nhỏ (3 bảng), không có NULL / trùng tên / kiểu dữ liệu lạ.
-- Verifier chỉ so **kết quả**: SQL đúng nhờ trùng hợp trên cả hai snapshot vẫn PASS; không kiểm SQL có hợp lý hay hiệu quả không.
-- Chỉ một họ model (Qwen2.5), một temperature: chưa đo trên model khác.
-- Dedupe chỉ theo chuỗi SQL đã chuẩn hoá: hai SQL viết khác nhưng tương đương vẫn được giữ cả hai.
-- Phần chưa chạy / chưa xong: TODO (ghi đúng tình trạng).
+- **Pass rate 80% cao hơn mức lý tưởng** (khoảng 0.3–0.7). Vẫn có 15/40 task vừa PASS vừa FAIL, nhưng
+  nhiều template gần như luôn PASS; nhóm không thêm template khó hơn vì `reset` đã đóng băng và sẽ phải sinh lại.
+- **Verifier v2 không đổi kết quả trên dữ liệu thật** (128 → 128): model 1.5B không dùng các lối tắt mà v1 để lọt
+  (chép cứng kết quả, sai thứ tự); hai lỗ đó chỉ lộ ra ở ca red-team tự viết. Với model mạnh hơn hoặc khi train bằng reward thì có thể khác.
+- Lỗi của model chủ yếu là **bịa tên cột** (`no such column`), số còn lại là sai kết quả: dataset ít ví dụ về lỗi logic tinh vi.
+- Câu hỏi sinh từ 15 template, tiếng Anh: ít đa dạng ngôn ngữ, model có thể học thuộc dạng câu.
+- Schema nhỏ (3 bảng, 10–30 dòng), không có NULL hay kiểu dữ liệu lạ.
+- Verifier chỉ so **kết quả** trên 2 snapshot: SQL sai nhưng trùng kết quả trên cả hai vẫn PASS; chỉ kiểm **số cột**,
+  không kiểm tên cột; số thực làm tròn 2 chữ số nên lệch nhỏ hơn 0.005 vẫn PASS.
+- **Dedupe** chỉ theo chuỗi SQL đã chuẩn hoá (128 PASS → 75 giữ): ở temperature 0.8 model hay lặp lại đúng một câu;
+  hai SQL viết khác nhưng tương đương vẫn được giữ cả hai.
+- Một model (Qwen2.5 1.5B), một temperature; output của Ollama với cùng seed có thể khác giữa các máy/GPU,
+  nên số liệu tái lập từ `data/raw.jsonl` đã commit chứ không đảm bảo khi sinh lại.
+- Phần chưa xong: TODO (ghi đúng tình trạng lúc nộp, ví dụ chấm tay).
 
 ## Dùng AI coding assistant
 
-TODO: ví dụ: "Dùng Claude Code hỗ trợ viết `generate.py`, `score.py`, `report.py`; nhóm đã đọc, chạy thử và giải thích được logic."
+TODO (mỗi người ghi phần của mình): Vĩnh dùng Claude Code hỗ trợ viết `generate.py`, `score.py`, `report.py`,
+`review_sample.py`, `pilot.sh`, `run_all.sh`; đã đọc, chạy thử và giải thích được logic.

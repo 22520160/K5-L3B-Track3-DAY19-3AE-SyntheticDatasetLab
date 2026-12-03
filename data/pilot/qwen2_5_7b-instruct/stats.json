@@ -1,6 +1,6 @@
 {
   "raw_file": "data/pilot/raw_qwen2_5_7b-instruct.jsonl",
-  "verifier_version": "v0-stub",
+  "verifier_version": "v2",
   "config": {
     "models": [
       "qwen2.5:7b-instruct"

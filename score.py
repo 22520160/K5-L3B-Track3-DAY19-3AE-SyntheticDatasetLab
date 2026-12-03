@@ -34,7 +34,7 @@ def load_jsonl(path):
 
 
 def write_jsonl(path, rows):
-    with open(path, "w", encoding="utf-8") as f:
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
         for r in rows:
             f.write(json.dumps(r, ensure_ascii=False) + "\n")
 
@@ -160,7 +160,7 @@ def main():
     write_jsonl(os.path.join(args.outdir, "scored.jsonl"), scored)
     write_jsonl(os.path.join(args.outdir, "kept.jsonl"), kept)
     write_jsonl(os.path.join(args.outdir, "rejected_samples.jsonl"), rejected)
-    with open(os.path.join(args.outdir, "stats.json"), "w", encoding="utf-8") as f:
+    with open(os.path.join(args.outdir, "stats.json"), "w", encoding="utf-8", newline="\n") as f:
         json.dump(stats, f, ensure_ascii=False, indent=2)
 
     fu = stats["funnel"]
