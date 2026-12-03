@@ -2,6 +2,8 @@
 
 Run:  python -m pytest tests/ -q        (or: python tests/test_env.py)
 """
+import hashlib
+import json
 import os
 import sys
 
@@ -12,6 +14,19 @@ from tasks import CUSTOMER_NAMES, PRODUCT_NAMES, TEMPLATES, gen_rows  # noqa: E4
 
 SEEDS = range(0, 200)  # covers every seed the dataset uses (README: seeds 0..N-1, N <= 200)
 REQUIRED_KEYS = {"task_id", "seed", "level", "question", "schema_sql", "ref_sql"}
+GOLDEN = os.path.join(os.path.dirname(os.path.abspath(__file__)), "golden_tasks.json")
+
+
+def _fingerprint(t):
+    body = "\n".join([t["task_id"], t["question"], t["schema_sql"], t["ref_sql"]])
+    return {"task_id": t["task_id"], "sha256": hashlib.sha256(body.encode()).hexdigest()[:16]}
+
+
+def write_golden():
+    data = {str(s): _fingerprint(reset(s)) for s in SEEDS}
+    with open(GOLDEN, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=1)
+    print(f"wrote {len(data)} fingerprints -> {GOLDEN}")
 
 
 def _multiset(rows):
@@ -24,6 +39,18 @@ def test_reset_interface_and_determinism():
         assert REQUIRED_KEYS <= set(t1), t1.keys()
         assert t1 == t2, f"seed {s} not deterministic"
         assert t1["seed"] == s and t1["level"] in (1, 2, 3)
+
+
+def test_reset_frozen_against_golden():
+    """reset(seed) must NOT change once data/raw.jsonl exists (score.py checks task_id).
+
+    If this fails: you changed reset/templates/LEVEL_WEIGHTS. Either revert, or regenerate
+    ALL data (generate.py) and then run `python tests/test_env.py --update-golden`.
+    """
+    with open(GOLDEN, encoding="utf-8") as f:
+        golden = json.load(f)
+    changed = [s for s in SEEDS if golden.get(str(s)) != _fingerprint(reset(s))]
+    assert not changed, f"reset() changed for seeds {changed[:10]} -> data must be regenerated"
 
 
 def test_db_size_and_determinism():
@@ -123,6 +150,9 @@ def test_step_returns_columns():
 
 
 if __name__ == "__main__":
+    if "--update-golden" in sys.argv:
+        write_golden()
+        sys.exit(0)
     fns = [v for k, v in dict(globals()).items() if k.startswith("test_")]
     for fn in fns:
         fn()

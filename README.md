@@ -15,11 +15,22 @@ Dataset thu được: các cặp (câu hỏi, schema) → SQL đã được veri
 
 ## Environment (`env.py`)
 
-- `reset(seed)` → task: TODO(Người 1: DB sinh thế nào, mấy bảng, bao nhiêu template, 3 mức khó là gì).
+- `reset(seed)` → task. DB SQLite 3 bảng `customers`, `products`, `orders` (mỗi bảng 10–30 dòng),
+  sinh bằng `random.Random(seed)` trong [`tasks.py`](tasks.py); tên khách, tên sản phẩm và giá là duy nhất
+  để `ORDER BY` không hoà. 15 template câu hỏi, mỗi template có `ref_sql`, chia 3 mức:
+  mức 1 lọc (`WHERE`, `ORDER BY … LIMIT`), mức 2 aggregate (`COUNT/SUM/AVG`, `GROUP BY`, `HAVING`),
+  mức 3 `JOIN` 2–3 bảng. Tỉ lệ mức chọn bằng `LEVEL_WEIGHTS` trong `env.py`.
+  Câu hỏi chỉ kèm schema, không kèm dữ liệu; câu hỏi ghi rõ cột cần trả và có cần thứ tự không.
   Cùng seed luôn ra cùng task.
-- `step(task, sql, snapshot)` → chạy SQL trên DB, trả về các dòng kết quả hoặc lỗi.
-- Hai **snapshot** A và B: cùng schema, khác dữ liệu (B sinh từ seed khác).
-- Mọi `ref_sql` đã được chạy trên cả A và B cho mọi seed dùng trong dataset: TODO(Người 1: lệnh test + kết quả).
+- `step(task, sql, snapshot)` → chạy **một** câu SQL trên DB mới trong bộ nhớ, khoá read-only
+  (`PRAGMA query_only` + authorizer chỉ cho đọc), timeout 2 s; trả về các dòng kết quả hoặc lỗi, không bao giờ ném exception.
+- Hai **snapshot** A và B: cùng schema, khác dữ liệu (B sinh từ `seed + 10000`).
+  Khi tạo task, `reset` chỉ nhận tham số nào làm `ref_sql` chạy được, không rỗng trên cả A và B,
+  không hoà ở chỗ cắt `LIMIT`, và **đáp án A khác B** (nên chép cứng kết quả của A không thể qua B).
+- Mọi `ref_sql` đã được chạy trên cả A và B cho seed 0–199 (bao trùm mọi seed dùng trong dataset):
+  `python -m pytest tests/ -q` (test ở [`tests/test_env.py`](tests/test_env.py), gồm cả test chặn ghi/nhiều câu lệnh/vòng lặp vô hạn).
+- `reset` được **đóng băng** bằng `tests/golden_tasks.json` (task_id + hash câu hỏi/`ref_sql` cho seed 0–199):
+  sửa template hay `LEVEL_WEIGHTS` sau khi đã sinh dữ liệu sẽ làm test fail, khớp với kiểm tra `task_id` trong `score.py`.
 
 ## Verifier (`verifier.py`, phiên bản cuối `TODO(v2)`)
 

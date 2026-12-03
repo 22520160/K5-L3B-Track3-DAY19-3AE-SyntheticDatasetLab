@@ -1,0 +1,802 @@
+{
+ "0": {
+  "task_id": "s0000-L2-l2_cities_having",
+  "sha256": "4328a5eeb9cbef17"
+ },
+ "1": {
+  "task_id": "s0001-L3-l3_top_spenders",
+  "sha256": "97bb2855683a37cb"
+ },
+ "2": {
+  "task_id": "s0002-L3-l3_customers_bought_cat",
+  "sha256": "75ab4ea9079bf998"
+ },
+ "3": {
+  "task_id": "s0003-L2-l2_count_status_month",
+  "sha256": "624d28761d7c91d9"
+ },
+ "4": {
+  "task_id": "s0004-L3-l3_category_cancelled",
+  "sha256": "fc89fb0495fa227c"
+ },
+ "5": {
+  "task_id": "s0005-L3-l3_revenue_per_city",
+  "sha256": "70a34ea82dff5a3f"
+ },
+ "6": {
+  "task_id": "s0006-L2-l2_qty_per_status",
+  "sha256": "9c699a8ced90704f"
+ },
+ "7": {
+  "task_id": "s0007-L3-l3_customers_min_orders",
+  "sha256": "abd16de45264bad0"
+ },
+ "8": {
+  "task_id": "s0008-L2-l2_cities_having",
+  "sha256": "ad400a76e5b32283"
+ },
+ "9": {
+  "task_id": "s0009-L3-l3_customers_bought_cat",
+  "sha256": "bc3dd775bf358294"
+ },
+ "10": {
+  "task_id": "s0010-L1-l1_orders_status_qty",
+  "sha256": "4878e19de788452e"
+ },
+ "11": {
+  "task_id": "s0011-L1-l1_orders_status_qty",
+  "sha256": "4722a55633bb06f9"
+ },
+ "12": {
+  "task_id": "s0012-L2-l2_count_status_month",
+  "sha256": "e0d9f0eb302c74be"
+ },
+ "13": {
+  "task_id": "s0013-L2-l2_count_per_city",
+  "sha256": "b04fa4920efc9c01"
+ },
+ "14": {
+  "task_id": "s0014-L1-l1_customers_city",
+  "sha256": "33fa600894042491"
+ },
+ "15": {
+  "task_id": "s0015-L2-l2_cities_having",
+  "sha256": "e78eb17ea7eec9b3"
+ },
+ "16": {
+  "task_id": "s0016-L1-l1_customers_city",
+  "sha256": "3186e3b8d519616b"
+ },
+ "17": {
+  "task_id": "s0017-L2-l2_avg_price_cat",
+  "sha256": "e4f0b32e9fd7695c"
+ },
+ "18": {
+  "task_id": "s0018-L3-l3_customers_min_orders",
+  "sha256": "fcc4a83aa2baa95b"
+ },
+ "19": {
+  "task_id": "s0019-L1-l1_top_expensive",
+  "sha256": "3196895f7b44181e"
+ },
+ "20": {
+  "task_id": "s0020-L1-l1_customers_since",
+  "sha256": "5912d86e37ab6a80"
+ },
+ "21": {
+  "task_id": "s0021-L3-l3_top_spenders",
+  "sha256": "4ccbaef37eb041fe"
+ },
+ "22": {
+  "task_id": "s0022-L3-l3_top_spenders",
+  "sha256": "6642997bc10015e6"
+ },
+ "23": {
+  "task_id": "s0023-L1-l1_products_cat_price",
+  "sha256": "b4d52507546ba1cf"
+ },
+ "24": {
+  "task_id": "s0024-L2-l2_qty_per_status",
+  "sha256": "e382c3f2b0eccd1e"
+ },
+ "25": {
+  "task_id": "s0025-L2-l2_cities_having",
+  "sha256": "cb2b166aabf527c9"
+ },
+ "26": {
+  "task_id": "s0026-L2-l2_count_per_city",
+  "sha256": "531540931390515b"
+ },
+ "27": {
+  "task_id": "s0027-L3-l3_top_spenders",
+  "sha256": "130b460f6ffa2874"
+ },
+ "28": {
+  "task_id": "s0028-L3-l3_customers_min_orders",
+  "sha256": "9e2402f48164a72e"
+ },
+ "29": {
+  "task_id": "s0029-L3-l3_customers_min_orders",
+  "sha256": "00df8259089cef35"
+ },
+ "30": {
+  "task_id": "s0030-L3-l3_top_spenders",
+  "sha256": "328225c79a325ff8"
+ },
+ "31": {
+  "task_id": "s0031-L3-l3_customers_min_orders",
+  "sha256": "382c1af6786ad43a"
+ },
+ "32": {
+  "task_id": "s0032-L2-l2_cities_having",
+  "sha256": "51c7a99bc68393be"
+ },
+ "33": {
+  "task_id": "s0033-L3-l3_customers_min_orders",
+  "sha256": "653a13811bd47d23"
+ },
+ "34": {
+  "task_id": "s0034-L3-l3_category_cancelled",
+  "sha256": "420bc9ee54e6eb5b"
+ },
+ "35": {
+  "task_id": "s0035-L1-l1_products_cat_price",
+  "sha256": "2b19baeaa28dac3f"
+ },
+ "36": {
+  "task_id": "s0036-L1-l1_products_cat_price",
+  "sha256": "e4cfc1ddb7a1eeee"
+ },
+ "37": {
+  "task_id": "s0037-L2-l2_count_per_city",
+  "sha256": "21b2c1beec140b35"
+ },
+ "38": {
+  "task_id": "s0038-L2-l2_count_per_city",
+  "sha256": "9784a64fe91100fb"
+ },
+ "39": {
+  "task_id": "s0039-L2-l2_count_per_city",
+  "sha256": "10b72d178627e927"
+ },
+ "40": {
+  "task_id": "s0040-L3-l3_customers_bought_cat",
+  "sha256": "1de7b2e246f1746d"
+ },
+ "41": {
+  "task_id": "s0041-L3-l3_top_spenders",
+  "sha256": "ce301c726132baa5"
+ },
+ "42": {
+  "task_id": "s0042-L1-l1_top_expensive",
+  "sha256": "05b1c0b8ede8b1a7"
+ },
+ "43": {
+  "task_id": "s0043-L2-l2_avg_price_cat",
+  "sha256": "3e522df11aae33a0"
+ },
+ "44": {
+  "task_id": "s0044-L2-l2_cities_having",
+  "sha256": "941b34be7595b0fd"
+ },
+ "45": {
+  "task_id": "s0045-L2-l2_count_status_month",
+  "sha256": "f664b9112689f475"
+ },
+ "46": {
+  "task_id": "s0046-L3-l3_customers_bought_cat",
+  "sha256": "8c4f146bae3e1ddf"
+ },
+ "47": {
+  "task_id": "s0047-L2-l2_cities_having",
+  "sha256": "9cf81a3e2578ec69"
+ },
+ "48": {
+  "task_id": "s0048-L1-l1_customers_since",
+  "sha256": "602c526bc18a6f1b"
+ },
+ "49": {
+  "task_id": "s0049-L2-l2_count_status_month",
+  "sha256": "a52c32178ee930ba"
+ },
+ "50": {
+  "task_id": "s0050-L2-l2_count_status_month",
+  "sha256": "6b9e69b51af49ec8"
+ },
+ "51": {
+  "task_id": "s0051-L2-l2_count_status_month",
+  "sha256": "a6512f3d1a5bcd6d"
+ },
+ "52": {
+  "task_id": "s0052-L3-l3_customers_min_orders",
+  "sha256": "0e78724b5096f289"
+ },
+ "53": {
+  "task_id": "s0053-L2-l2_count_per_city",
+  "sha256": "1da9e85ee1712298"
+ },
+ "54": {
+  "task_id": "s0054-L1-l1_customers_city",
+  "sha256": "e5495a6585690d49"
+ },
+ "55": {
+  "task_id": "s0055-L1-l1_orders_status_qty",
+  "sha256": "3e5027bc95c0efe5"
+ },
+ "56": {
+  "task_id": "s0056-L1-l1_top_expensive",
+  "sha256": "c89d085f45f79bdb"
+ },
+ "57": {
+  "task_id": "s0057-L2-l2_count_per_city",
+  "sha256": "694dbc4e910cd367"
+ },
+ "58": {
+  "task_id": "s0058-L2-l2_count_per_city",
+  "sha256": "47cf7ef31e8ed80a"
+ },
+ "59": {
+  "task_id": "s0059-L1-l1_top_expensive",
+  "sha256": "133c0a2d40e0c8cc"
+ },
+ "60": {
+  "task_id": "s0060-L2-l2_avg_price_cat",
+  "sha256": "777824e903c17907"
+ },
+ "61": {
+  "task_id": "s0061-L3-l3_top_spenders",
+  "sha256": "f7af82c467d3f338"
+ },
+ "62": {
+  "task_id": "s0062-L2-l2_avg_price_cat",
+  "sha256": "73c18153398ad8e0"
+ },
+ "63": {
+  "task_id": "s0063-L1-l1_customers_city",
+  "sha256": "c7919e2f5baacdd6"
+ },
+ "64": {
+  "task_id": "s0064-L3-l3_customers_bought_cat",
+  "sha256": "7dbf625a98a617ae"
+ },
+ "65": {
+  "task_id": "s0065-L2-l2_qty_per_status",
+  "sha256": "41e81b2e6fb9f63b"
+ },
+ "66": {
+  "task_id": "s0066-L1-l1_orders_status_qty",
+  "sha256": "1d2a47d7715e4fa4"
+ },
+ "67": {
+  "task_id": "s0067-L2-l2_cities_having",
+  "sha256": "9ea4505d96d8b1d2"
+ },
+ "68": {
+  "task_id": "s0068-L3-l3_top_spenders",
+  "sha256": "c308711c46ff1f93"
+ },
+ "69": {
+  "task_id": "s0069-L2-l2_count_per_city",
+  "sha256": "facb9a3d04ef3367"
+ },
+ "70": {
+  "task_id": "s0070-L3-l3_revenue_per_city",
+  "sha256": "422fbf481dc1a62c"
+ },
+ "71": {
+  "task_id": "s0071-L2-l2_count_per_city",
+  "sha256": "3d6fdb65a09ec8c4"
+ },
+ "72": {
+  "task_id": "s0072-L2-l2_qty_per_status",
+  "sha256": "5555223af15d599e"
+ },
+ "73": {
+  "task_id": "s0073-L2-l2_cities_having",
+  "sha256": "76881234bbf6696a"
+ },
+ "74": {
+  "task_id": "s0074-L3-l3_customers_min_orders",
+  "sha256": "5b9a47392c7b02c1"
+ },
+ "75": {
+  "task_id": "s0075-L3-l3_category_cancelled",
+  "sha256": "35b1f0be6e8ad165"
+ },
+ "76": {
+  "task_id": "s0076-L3-l3_customers_min_orders",
+  "sha256": "0d6756e2f2faacca"
+ },
+ "77": {
+  "task_id": "s0077-L3-l3_category_cancelled",
+  "sha256": "da1952b29bf6afbf"
+ },
+ "78": {
+  "task_id": "s0078-L3-l3_customers_bought_cat",
+  "sha256": "4615cfed0827b01c"
+ },
+ "79": {
+  "task_id": "s0079-L2-l2_avg_price_cat",
+  "sha256": "d7745870ca65e1d5"
+ },
+ "80": {
+  "task_id": "s0080-L2-l2_count_per_city",
+  "sha256": "61909da3a0e9a4c4"
+ },
+ "81": {
+  "task_id": "s0081-L2-l2_count_status_month",
+  "sha256": "912335f7011f5866"
+ },
+ "82": {
+  "task_id": "s0082-L1-l1_customers_since",
+  "sha256": "6b5f00ef7de8283e"
+ },
+ "83": {
+  "task_id": "s0083-L2-l2_cities_having",
+  "sha256": "db6c7ce895358a2c"
+ },
+ "84": {
+  "task_id": "s0084-L2-l2_count_status_month",
+  "sha256": "f0be9f640f4650e8"
+ },
+ "85": {
+  "task_id": "s0085-L2-l2_cities_having",
+  "sha256": "26ab08596c007842"
+ },
+ "86": {
+  "task_id": "s0086-L2-l2_count_status_month",
+  "sha256": "a88e9d9473d0d0c0"
+ },
+ "87": {
+  "task_id": "s0087-L3-l3_category_cancelled",
+  "sha256": "9f393cbb25b2c3ab"
+ },
+ "88": {
+  "task_id": "s0088-L1-l1_products_cat_price",
+  "sha256": "936505e4ed49686f"
+ },
+ "89": {
+  "task_id": "s0089-L3-l3_customers_bought_cat",
+  "sha256": "2ea4725cde1dfb9a"
+ },
+ "90": {
+  "task_id": "s0090-L3-l3_customers_min_orders",
+  "sha256": "9dafe13c599e844d"
+ },
+ "91": {
+  "task_id": "s0091-L3-l3_revenue_per_city",
+  "sha256": "150d10a201bf0236"
+ },
+ "92": {
+  "task_id": "s0092-L3-l3_customers_min_orders",
+  "sha256": "864dc1dcbd551a41"
+ },
+ "93": {
+  "task_id": "s0093-L1-l1_customers_city",
+  "sha256": "6fa552b5b4d52e9a"
+ },
+ "94": {
+  "task_id": "s0094-L2-l2_count_per_city",
+  "sha256": "071dfd7a75f28bf8"
+ },
+ "95": {
+  "task_id": "s0095-L1-l1_customers_since",
+  "sha256": "4b4ec74a5cdb0071"
+ },
+ "96": {
+  "task_id": "s0096-L2-l2_count_status_month",
+  "sha256": "5714ba6ca3a78ac7"
+ },
+ "97": {
+  "task_id": "s0097-L1-l1_products_cat_price",
+  "sha256": "dd58bd35879a091f"
+ },
+ "98": {
+  "task_id": "s0098-L1-l1_customers_city",
+  "sha256": "a58cab09f1730b51"
+ },
+ "99": {
+  "task_id": "s0099-L3-l3_customers_bought_cat",
+  "sha256": "8ed35477cfe7cb82"
+ },
+ "100": {
+  "task_id": "s0100-L2-l2_cities_having",
+  "sha256": "069f5e02e792a706"
+ },
+ "101": {
+  "task_id": "s0101-L3-l3_category_cancelled",
+  "sha256": "ca92bee1fcc68d08"
+ },
+ "102": {
+  "task_id": "s0102-L1-l1_products_cat_price",
+  "sha256": "41db6a37cbdb2e28"
+ },
+ "103": {
+  "task_id": "s0103-L2-l2_count_status_month",
+  "sha256": "baa9d5c51f1607e5"
+ },
+ "104": {
+  "task_id": "s0104-L3-l3_category_cancelled",
+  "sha256": "11cf2b8928eac1a7"
+ },
+ "105": {
+  "task_id": "s0105-L3-l3_revenue_per_city",
+  "sha256": "c71c9e6a661ef693"
+ },
+ "106": {
+  "task_id": "s0106-L2-l2_cities_having",
+  "sha256": "4d8e8eab86793ec0"
+ },
+ "107": {
+  "task_id": "s0107-L2-l2_avg_price_cat",
+  "sha256": "fa4330d59be37920"
+ },
+ "108": {
+  "task_id": "s0108-L2-l2_avg_price_cat",
+  "sha256": "f3dab7c8f4ab69e1"
+ },
+ "109": {
+  "task_id": "s0109-L1-l1_products_cat_price",
+  "sha256": "3e3ef0040a7e7f53"
+ },
+ "110": {
+  "task_id": "s0110-L3-l3_customers_min_orders",
+  "sha256": "e7a3179fc03aeaa7"
+ },
+ "111": {
+  "task_id": "s0111-L3-l3_customers_min_orders",
+  "sha256": "beafd43e32d8b9f5"
+ },
+ "112": {
+  "task_id": "s0112-L2-l2_avg_price_cat",
+  "sha256": "dd7c6c0897114606"
+ },
+ "113": {
+  "task_id": "s0113-L1-l1_customers_since",
+  "sha256": "10820f174b1ec5fb"
+ },
+ "114": {
+  "task_id": "s0114-L2-l2_avg_price_cat",
+  "sha256": "534f52815b428211"
+ },
+ "115": {
+  "task_id": "s0115-L3-l3_customers_min_orders",
+  "sha256": "9a11613fd62b1c9e"
+ },
+ "116": {
+  "task_id": "s0116-L1-l1_customers_since",
+  "sha256": "56348f100da99f98"
+ },
+ "117": {
+  "task_id": "s0117-L3-l3_customers_bought_cat",
+  "sha256": "7fe26acfab26c816"
+ },
+ "118": {
+  "task_id": "s0118-L3-l3_revenue_per_city",
+  "sha256": "b8d1e9989c77c661"
+ },
+ "119": {
+  "task_id": "s0119-L2-l2_qty_per_status",
+  "sha256": "e4f31f4d2a1abaf9"
+ },
+ "120": {
+  "task_id": "s0120-L1-l1_products_cat_price",
+  "sha256": "04780294d23d76be"
+ },
+ "121": {
+  "task_id": "s0121-L2-l2_avg_price_cat",
+  "sha256": "21ea62bba3f54deb"
+ },
+ "122": {
+  "task_id": "s0122-L1-l1_orders_status_qty",
+  "sha256": "a6cdb53b15bfa391"
+ },
+ "123": {
+  "task_id": "s0123-L1-l1_orders_status_qty",
+  "sha256": "ec334a59a2829e1d"
+ },
+ "124": {
+  "task_id": "s0124-L2-l2_count_per_city",
+  "sha256": "7d51ae4fc606bc2d"
+ },
+ "125": {
+  "task_id": "s0125-L3-l3_customers_bought_cat",
+  "sha256": "bc79f329ef3649e6"
+ },
+ "126": {
+  "task_id": "s0126-L2-l2_avg_price_cat",
+  "sha256": "3248eabf4deefcb1"
+ },
+ "127": {
+  "task_id": "s0127-L1-l1_products_cat_price",
+  "sha256": "e709c720c6635cfb"
+ },
+ "128": {
+  "task_id": "s0128-L3-l3_customers_min_orders",
+  "sha256": "180d4bef8f3ab34a"
+ },
+ "129": {
+  "task_id": "s0129-L1-l1_products_cat_price",
+  "sha256": "3f714e46d357b928"
+ },
+ "130": {
+  "task_id": "s0130-L3-l3_category_cancelled",
+  "sha256": "dffd8a87c82f0086"
+ },
+ "131": {
+  "task_id": "s0131-L2-l2_qty_per_status",
+  "sha256": "b6089810c9ecb86e"
+ },
+ "132": {
+  "task_id": "s0132-L3-l3_top_spenders",
+  "sha256": "1a7c3a19a797f0e6"
+ },
+ "133": {
+  "task_id": "s0133-L1-l1_orders_status_qty",
+  "sha256": "a3c8453799c4bf4b"
+ },
+ "134": {
+  "task_id": "s0134-L2-l2_cities_having",
+  "sha256": "e84865bb3221bcc1"
+ },
+ "135": {
+  "task_id": "s0135-L1-l1_products_cat_price",
+  "sha256": "5125f9ec213f6efa"
+ },
+ "136": {
+  "task_id": "s0136-L3-l3_category_cancelled",
+  "sha256": "42fe5497783b2a3f"
+ },
+ "137": {
+  "task_id": "s0137-L2-l2_avg_price_cat",
+  "sha256": "602bc3dd304f9142"
+ },
+ "138": {
+  "task_id": "s0138-L2-l2_count_status_month",
+  "sha256": "8d4236b92b28e5ab"
+ },
+ "139": {
+  "task_id": "s0139-L1-l1_customers_city",
+  "sha256": "98ff679cb493e920"
+ },
+ "140": {
+  "task_id": "s0140-L1-l1_products_cat_price",
+  "sha256": "c8e6681e9da3a4be"
+ },
+ "141": {
+  "task_id": "s0141-L1-l1_products_cat_price",
+  "sha256": "2a692c8575316db2"
+ },
+ "142": {
+  "task_id": "s0142-L2-l2_cities_having",
+  "sha256": "af6c698c2c8be46e"
+ },
+ "143": {
+  "task_id": "s0143-L2-l2_count_per_city",
+  "sha256": "7b9585cd60ac22b1"
+ },
+ "144": {
+  "task_id": "s0144-L2-l2_count_status_month",
+  "sha256": "28a659df3c43b1cc"
+ },
+ "145": {
+  "task_id": "s0145-L3-l3_customers_min_orders",
+  "sha256": "bec2afcfbf915b55"
+ },
+ "146": {
+  "task_id": "s0146-L2-l2_count_per_city",
+  "sha256": "09e36cce2f2f04fd"
+ },
+ "147": {
+  "task_id": "s0147-L1-l1_products_cat_price",
+  "sha256": "ac7a60f281caaa16"
+ },
+ "148": {
+  "task_id": "s0148-L2-l2_count_per_city",
+  "sha256": "e12ee6dd645a7adc"
+ },
+ "149": {
+  "task_id": "s0149-L3-l3_top_spenders",
+  "sha256": "4b113355693056c3"
+ },
+ "150": {
+  "task_id": "s0150-L2-l2_qty_per_status",
+  "sha256": "ca62e29a95bd6d6b"
+ },
+ "151": {
+  "task_id": "s0151-L1-l1_customers_city",
+  "sha256": "15e0ab03691fc10d"
+ },
+ "152": {
+  "task_id": "s0152-L2-l2_cities_having",
+  "sha256": "dd4cffdc59d4f2db"
+ },
+ "153": {
+  "task_id": "s0153-L2-l2_avg_price_cat",
+  "sha256": "3705e950d9bf57ef"
+ },
+ "154": {
+  "task_id": "s0154-L3-l3_top_spenders",
+  "sha256": "192fad18749c5cdc"
+ },
+ "155": {
+  "task_id": "s0155-L2-l2_count_per_city",
+  "sha256": "0ba08841c4b0b415"
+ },
+ "156": {
+  "task_id": "s0156-L3-l3_top_spenders",
+  "sha256": "d0ce7ab848b69bd8"
+ },
+ "157": {
+  "task_id": "s0157-L1-l1_top_expensive",
+  "sha256": "e4c9005c39dcf5a2"
+ },
+ "158": {
+  "task_id": "s0158-L3-l3_category_cancelled",
+  "sha256": "844182ffacfc5e50"
+ },
+ "159": {
+  "task_id": "s0159-L1-l1_orders_status_qty",
+  "sha256": "cf2aadfe3b4cd331"
+ },
+ "160": {
+  "task_id": "s0160-L2-l2_cities_having",
+  "sha256": "4c0889bc1e67f2ce"
+ },
+ "161": {
+  "task_id": "s0161-L1-l1_top_expensive",
+  "sha256": "7d4c1cdc1747a702"
+ },
+ "162": {
+  "task_id": "s0162-L1-l1_orders_status_qty",
+  "sha256": "242a3c9b97d11d74"
+ },
+ "163": {
+  "task_id": "s0163-L2-l2_count_status_month",
+  "sha256": "6a7093735d46a354"
+ },
+ "164": {
+  "task_id": "s0164-L1-l1_customers_city",
+  "sha256": "6d3bd1b57cbae0b3"
+ },
+ "165": {
+  "task_id": "s0165-L1-l1_customers_city",
+  "sha256": "10070a31cdc8ee57"
+ },
+ "166": {
+  "task_id": "s0166-L3-l3_category_cancelled",
+  "sha256": "20ead0a6dd46ffcf"
+ },
+ "167": {
+  "task_id": "s0167-L2-l2_cities_having",
+  "sha256": "cd4ebde2f85c433c"
+ },
+ "168": {
+  "task_id": "s0168-L2-l2_count_status_month",
+  "sha256": "2f31d461de9540bb"
+ },
+ "169": {
+  "task_id": "s0169-L1-l1_customers_city",
+  "sha256": "f94cde56c51da844"
+ },
+ "170": {
+  "task_id": "s0170-L3-l3_customers_min_orders",
+  "sha256": "52a88a9d9427180e"
+ },
+ "171": {
+  "task_id": "s0171-L3-l3_category_cancelled",
+  "sha256": "f954dc4e300efa5a"
+ },
+ "172": {
+  "task_id": "s0172-L1-l1_products_cat_price",
+  "sha256": "1b2cecf4be965221"
+ },
+ "173": {
+  "task_id": "s0173-L3-l3_revenue_per_city",
+  "sha256": "2ab0df10d80ae04d"
+ },
+ "174": {
+  "task_id": "s0174-L3-l3_revenue_per_city",
+  "sha256": "3d08cc553514fc0b"
+ },
+ "175": {
+  "task_id": "s0175-L3-l3_category_cancelled",
+  "sha256": "54a789b9673f7e1b"
+ },
+ "176": {
+  "task_id": "s0176-L3-l3_customers_min_orders",
+  "sha256": "c7b6beed4f037aa4"
+ },
+ "177": {
+  "task_id": "s0177-L3-l3_customers_min_orders",
+  "sha256": "b61feba8e9304821"
+ },
+ "178": {
+  "task_id": "s0178-L3-l3_revenue_per_city",
+  "sha256": "4fffd0c23f0d2fa7"
+ },
+ "179": {
+  "task_id": "s0179-L2-l2_cities_having",
+  "sha256": "56c077fad42a2769"
+ },
+ "180": {
+  "task_id": "s0180-L2-l2_qty_per_status",
+  "sha256": "219eb31939c83340"
+ },
+ "181": {
+  "task_id": "s0181-L1-l1_customers_since",
+  "sha256": "e870d9308372ac51"
+ },
+ "182": {
+  "task_id": "s0182-L3-l3_top_spenders",
+  "sha256": "f21805dbc19bda32"
+ },
+ "183": {
+  "task_id": "s0183-L3-l3_customers_bought_cat",
+  "sha256": "075d558744010e70"
+ },
+ "184": {
+  "task_id": "s0184-L2-l2_avg_price_cat",
+  "sha256": "1afe8ec535d503d1"
+ },
+ "185": {
+  "task_id": "s0185-L2-l2_count_per_city",
+  "sha256": "fdb31fc9f517453a"
+ },
+ "186": {
+  "task_id": "s0186-L2-l2_count_status_month",
+  "sha256": "88cf019fe45c4cff"
+ },
+ "187": {
+  "task_id": "s0187-L2-l2_avg_price_cat",
+  "sha256": "d8499129fc4cd572"
+ },
+ "188": {
+  "task_id": "s0188-L2-l2_avg_price_cat",
+  "sha256": "3ae4eef09f5f50a8"
+ },
+ "189": {
+  "task_id": "s0189-L2-l2_cities_having",
+  "sha256": "0ac613c0ac3ecd87"
+ },
+ "190": {
+  "task_id": "s0190-L2-l2_count_per_city",
+  "sha256": "7d69f60a61a2157b"
+ },
+ "191": {
+  "task_id": "s0191-L1-l1_top_expensive",
+  "sha256": "acc40cf59ce3221e"
+ },
+ "192": {
+  "task_id": "s0192-L1-l1_products_cat_price",
+  "sha256": "8eb1294c4b81a682"
+ },
+ "193": {
+  "task_id": "s0193-L1-l1_customers_city",
+  "sha256": "fd17717366dd8985"
+ },
+ "194": {
+  "task_id": "s0194-L2-l2_avg_price_cat",
+  "sha256": "75be5fd4c7d98cf7"
+ },
+ "195": {
+  "task_id": "s0195-L2-l2_count_status_month",
+  "sha256": "a9b0e95c4b7da33e"
+ },
+ "196": {
+  "task_id": "s0196-L1-l1_top_expensive",
+  "sha256": "077bf6e8482613a4"
+ },
+ "197": {
+  "task_id": "s0197-L1-l1_orders_status_qty",
+  "sha256": "4b39addf52be9d1f"
+ },
+ "198": {
+  "task_id": "s0198-L2-l2_count_status_month",
+  "sha256": "e289e089ad982c04"
+ },
+ "199": {
+  "task_id": "s0199-L2-l2_qty_per_status",
+  "sha256": "df58b45c2ca811f4"
+ }
+}
