@@ -39,18 +39,22 @@ def write_jsonl(path, rows):
             f.write(json.dumps(r, ensure_ascii=False) + "\n")
 
 
-def score_row(row):
+def score_row(row, verify_fn=None, verifier_version=None):
+    if verify_fn is None:
+        verify_fn = verifier.verify
+    if verifier_version is None:
+        verifier_version = verifier.VERSION
     task = reset(row["seed"])
     if task["task_id"] != row["task_id"]:
         raise SystemExit(f"reset({row['seed']}) ra task_id {task['task_id']} != "
                          f"{row['task_id']} trong raw: env da doi, can sinh lai du lieu.")
     try:
-        res = verifier.verify(task, row["sql"])
+        res = verify_fn(task, row["sql"])
     except Exception as e:  # verifier khong duoc crash; neu crash thi dem rieng, tinh FAIL
         res = {"verdict": "FAIL", "reason": f"verifier_crash: {type(e).__name__}: {e}"}
     return {**row, "question": task["question"], "ref_sql": task["ref_sql"],
             "verdict": res["verdict"], "reason": res["reason"],
-            "verifier_version": verifier.VERSION}
+            "verifier_version": verifier_version}
 
 
 def group_stats(rows):
@@ -91,11 +95,19 @@ def main():
     ap.add_argument("--raw", default="data/raw.jsonl")
     ap.add_argument("--outdir", default="data")
     ap.add_argument("--per-reason", type=int, default=3)
+    ap.add_argument("--verifier-version", choices=("v1", "v2"), default=verifier.VERSION)
     args = ap.parse_args()
     os.makedirs(args.outdir, exist_ok=True)
 
+    if args.verifier_version == verifier.V1_VERSION:
+        verify_fn = verifier.verify_v1
+        verifier_version = verifier.V1_VERSION
+    else:
+        verify_fn = verifier.verify
+        verifier_version = verifier.VERSION
+
     raw = load_jsonl(args.raw)
-    scored = [score_row(r) for r in raw]
+    scored = [score_row(r, verify_fn, verifier_version) for r in raw]
 
     kept, seen = [], set()
     for r in scored:
@@ -124,7 +136,7 @@ def main():
 
     stats = {
         "raw_file": args.raw,
-        "verifier_version": verifier.VERSION,
+        "verifier_version": verifier_version,
         "config": {
             "models": sorted(by_model),
             "temperatures": sorted({r["temperature"] for r in scored}),
@@ -152,7 +164,7 @@ def main():
         json.dump(stats, f, ensure_ascii=False, indent=2)
 
     fu = stats["funnel"]
-    print(f"verifier {verifier.VERSION} | sinh {fu['generated']} -> tach duoc SQL "
+    print(f"verifier {verifier_version} | sinh {fu['generated']} -> tach duoc SQL "
           f"{fu['sql_extracted']} -> PASS {fu['pass']} -> giu sau dedupe {fu['kept_after_dedupe']}")
     for m, s in stats["by_model"].items():
         print(f"  {m}: pass_rate {s['pass_rate']} | task: {s['tasks']} "

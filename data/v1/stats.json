@@ -1,0 +1,58 @@
+{
+  "raw_file": "data/raw.jsonl",
+  "verifier_version": "v1",
+  "config": {
+    "models": [
+      "qwen2.5:1.5b-instruct"
+    ],
+    "temperatures": [
+      0.8
+    ],
+    "k_per_task": [
+      4
+    ],
+    "seed_min": 0,
+    "seed_max": 39
+  },
+  "funnel": {
+    "generated": 160,
+    "sql_extracted": 160,
+    "pass": 128,
+    "kept_after_dedupe": 75,
+    "rejected_samples_saved": 6
+  },
+  "model_call_errors_not_in_raw": 0,
+  "by_model": {
+    "qwen2.5:1.5b-instruct": {
+      "attempts": 160,
+      "sql_extracted": 160,
+      "pass": 128,
+      "pass_rate": 0.8,
+      "tasks": 40,
+      "tasks_all_pass": 24,
+      "tasks_all_fail": 1,
+      "tasks_mixed_pass_fail": 15,
+      "fail_reasons": {
+        "sql_error": 22,
+        "wrong_result": 10
+      },
+      "by_level": {
+        "1": {
+          "attempts": 36,
+          "pass": 32,
+          "pass_rate": 0.8889
+        },
+        "2": {
+          "attempts": 60,
+          "pass": 50,
+          "pass_rate": 0.8333
+        },
+        "3": {
+          "attempts": 64,
+          "pass": 46,
+          "pass_rate": 0.7188
+        }
+      }
+    }
+  }
+}

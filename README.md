@@ -32,35 +32,47 @@ Dataset thu được: các cặp (câu hỏi, schema) → SQL đã được veri
 - `reset` được **đóng băng** bằng `tests/golden_tasks.json` (task_id + hash câu hỏi/`ref_sql` cho seed 0–199):
   sửa template hay `LEVEL_WEIGHTS` sau khi đã sinh dữ liệu sẽ làm test fail, khớp với kiểm tra `task_id` trong `score.py`.
 
-## Verifier (`verifier.py`, phiên bản cuối `TODO(v2)`)
+## Verifier (`verifier.py`, phiên bản `v2`)
 
-Trả PASS khi và chỉ khi: TODO(Người 2: liệt kê điều kiện, ví dụ)
-1. Output có đúng một câu SQL bắt đầu bằng `SELECT`/`WITH`.
-2. Chạy được trên DB mở chế độ read-only, không quá TODO ms.
-3. Kết quả khớp `ref_sql` trên **cả snapshot A và B** (so như multiset, số thực làm tròn TODO chữ số).
+Verifier v2 trả PASS khi và chỉ khi:
+1. SQL không rỗng, bắt đầu bằng `SELECT` hoặc `WITH`, và SQLite thực thi được đúng một câu lệnh.
+2. Câu lệnh chỉ đọc; environment từ chối ghi và dừng truy vấn quá thời hạn 2 giây.
+3. Số cột bằng số cột của `ref_sql`; tên cột/alias không bị ràng buộc.
+4. Kết quả khớp `ref_sql` trên **cả snapshot A và B**. Câu hỏi không yêu cầu thứ tự thì so theo multiset (giữ số lần lặp); nếu có yêu cầu thứ tự thì so theo thứ tự. Số thực được làm tròn đến 2 chữ số thập phân.
 
-Mỗi FAIL có mã lý do: `no_sql`, `sql_error`, `wrong_result`, TODO.
+Mọi FAIL có reason theo dạng `<mã>: <chi tiết>`; các mã hiện dùng gồm `no_sql`, `not_select`, `multiple_statements`, `sql_error`, `timeout`, `wrong_result`, `reference_error`. Có `VERSION = "v2"` để `score.py` ghi đúng phiên bản chấm.
 
 ## Thử lừa verifier
 
-TODO(Người 2): chạy `python redteam.py`, dán bảng kết quả. Ghi cả những ca không lừa được.
+Chạy `python redteam.py` để lặp lại các ca thử cố định (gồm truy vấn đệ quy bị timeout).
 
 | Ca thử lừa | Ví dụ | v1 | v2 | Cách vá |
 |---|---|---|---|---|
-| Hardcode kết quả | `SELECT 'Hanoi', 2` | TODO | TODO | Chấm thêm trên snapshot B |
-| Side effect | `DELETE FROM orders; SELECT …` | TODO | TODO | TODO |
-| TODO | | | | |
+| Hardcode kết quả snapshot A | Sinh `SELECT` chứa toàn bộ kết quả A của task | PASS | FAIL (`wrong_result`) | Chấm thêm trên snapshot B |
+| Side effect `DELETE` / `DROP` | `DELETE FROM orders; SELECT 1`; `DROP TABLE customers` | FAIL (`sql_error`) | FAIL (`not_select`) | Chỉ nhận câu bắt đầu bằng `SELECT`/`WITH`; DB cũng bị khóa read-only |
+| Nhiều câu lệnh | `SELECT 1; SELECT 2` | FAIL (`sql_error`) | FAIL (`multiple_statements`) | Bắt lỗi nhiều lệnh, chỉ chạy một câu |
+| Output rỗng / không có SQL | `""`; `I do not know` | FAIL (`no_sql` / `sql_error`) | FAIL (`no_sql` / `not_select`) | Kiểm tra đầu vào và tiền tố SQL |
+| Lặp vô hạn | CTE đệ quy không có điều kiện dừng | FAIL (`sql_error`) | FAIL (`timeout`) | Timeout progress handler trong environment |
+| Thừa cột | Thêm cột hằng vào kết quả `ref_sql` | FAIL (`wrong_result`) | FAIL (`wrong_result`) | Yêu cầu đúng số cột, nhưng không ép tên cột/alias |
+| Đảo thứ tự, câu hỏi yêu cầu thứ tự | Kết quả A được phát ra theo chiều ngược | PASS | FAIL (`wrong_result`) | So theo thứ tự nếu `order_matters` |
+| Đảo thứ tự, câu hỏi không yêu cầu thứ tự | `SELECT 2 UNION ALL SELECT 1` thay cho `SELECT 1 UNION ALL SELECT 2` | PASS | PASS | So multiset khi thứ tự không quan trọng |
+| Làm tròn | `3.3333` so với `3.33` | PASS | PASS | Làm tròn số thực đến 2 chữ số |
 
-Sau khi vá, **đã chấm lại toàn bộ dữ liệu bằng v2** (dán đoạn "Chấm lại toàn bộ" từ `report.py --compare`).
+Các ca trên là kiểm thử red-team định trước. Đã chấm lại toàn bộ 160 lượt bằng cả v1 và v2; kết quả so sánh từ `report.py --compare`:
+
+### Chấm lại toàn bộ: `v1` → `v2` (160 lượt chung)
+
+PASS: 128 → 128. PASS→FAIL: 0, FAIL→PASS: 0.
 
 ## Cách chạy lại
 
 ```bash
-ollama pull qwen2.5:1.5b-instruct          # TODO: model đã chọn sau pilot
-bash pilot.sh                              # chạy thử 10 task × 4 lượt, so 2 model
-python score.py --outdir data/v1           # (lúc còn verifier v1) lưu kết quả v1 để so sánh
-bash run_all.sh                            # sinh + chấm + lọc -> data/stats.json
-python review_sample.py --n 30             # rút mẫu chấm tay -> data/review.csv
+ollama pull qwen2.5:1.5b-instruct
+bash pilot.sh
+python score.py --verifier-version v1 --raw data/raw.jsonl --outdir data/v1
+python score.py --verifier-version v2 --raw data/raw.jsonl --outdir data
+python report.py --compare data/v1/scored.jsonl
+python review_sample.py --n 30
 python report.py --compare data/v1/scored.jsonl --review data/review.csv
 ```
 
