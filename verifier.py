@@ -1,36 +1,34 @@
-"""Verifier.
-
-!!! BAN TAM (stub) do Nguoi 3 dat vao de pipeline chay duoc ngay tu dau.
-!!! Nguoi 2 thay bang v1/v2 that, GIU NGUYEN interface:
-
-    VERSION: str
-    verify(task, sql) -> {"verdict": "PASS" | "FAIL", "reason": str}
-
-Quy uoc reason: "<ma>: <chi tiet>", vi du "wrong_result: 3 rows vs 4 rows".
-score.py dem so mau theo <ma> (phan truoc dau ':'), nen giu ma ngan, on dinh:
-no_sql, sql_error, wrong_result, not_select, timeout, ...
-"""
+"""Verifier v1: simple unordered-result comparison on snapshot A."""
 from env import step
 
-VERSION = "v0-stub"
+VERSION = "v1"
+_ROUND_DIGITS = 4
 
 
 def _canon(rows):
-    """So sanh nhu multiset, lam tron so thuc."""
-    out = []
-    for r in rows:
-        out.append(tuple(round(v, 4) if isinstance(v, float) else v for v in r))
-    return sorted(out, key=repr)
+    normalized = []
+    for row in rows:
+        normalized.append(tuple(
+            round(value, _ROUND_DIGITS) if isinstance(value, float) else value
+            for value in row
+        ))
+    return sorted(normalized, key=repr)
+
+
+def _fail(code: str, detail: str) -> dict:
+    return {"verdict": "FAIL", "reason": f"{code}: {detail}"}
 
 
 def verify(task: dict, sql) -> dict:
-    if not sql or not sql.strip():
-        return {"verdict": "FAIL", "reason": "no_sql: khong tach duoc SQL tu output"}
+    if not isinstance(sql, str) or not sql.strip():
+        return _fail("no_sql", "no SQL was provided")
+
     got = step(task, sql, "A")
     if not got["ok"]:
-        return {"verdict": "FAIL", "reason": f"sql_error: {got['error']}"}
+        return _fail("sql_error", f"snapshot A: {got['error']}")
     ref = step(task, task["ref_sql"], "A")
+    if not ref["ok"]:
+        return _fail("reference_error", f"snapshot A: {ref['error']}")
     if _canon(got["rows"]) != _canon(ref["rows"]):
-        return {"verdict": "FAIL",
-                "reason": f"wrong_result: {len(got['rows'])} rows vs ref {len(ref['rows'])} rows"}
-    return {"verdict": "PASS", "reason": "ok: khop ket qua ref_sql tren snapshot A"}
+        return _fail("wrong_result", "result rows differ from the reference on snapshot A")
+    return {"verdict": "PASS", "reason": "ok: unordered rows match on snapshot A"}
