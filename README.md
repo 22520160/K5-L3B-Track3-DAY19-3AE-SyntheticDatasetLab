@@ -161,3 +161,5 @@ TODO (mỗi người ghi phần của mình): Vĩnh dùng Claude Code hỗ trợ
 `review_sample.py`, `pilot.sh`, `run_all.sh`; đã đọc, chạy thử và giải thích được logic.
 
 Phạm Lê Chuẩn dùng GitHub Copilot (AI coding assistant) hỗ trợ viết `verifier.py`, `redteam.py` và kiểm thử; đã đọc lại code và chạy test.
+
+Hoàng Xuân Lĩnh dùng Claude Code hỗ trợ coding, đã đọc, chạy test và giải thích được logic.

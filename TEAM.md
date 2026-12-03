@@ -35,15 +35,22 @@ Mỗi thành viên tự viết một mục bên dưới (chép mẫu, đổi ti�
 
 ### Phần việc phụ trách
 
-TODO (Lĩnh tự viết): Phần 1 · environment: `env.py`, `tasks.py`, `tests/test_env.py`, `tests/golden_tasks.json`.
+Phần 1 · environment: `env.py`, `tasks.py`, `tests/test_env.py`, `tests/golden_tasks.json`. Chấm tay 15 mẫu (`reviewer = Linh` trong `data/review.csv`).
 
 ### Đóng góp cụ thể
 
-TODO
+- `tasks.py`: sinh DB SQLite 3 bảng `customers`, `products`, `orders` (mỗi bảng 10–30 dòng) bằng `random.Random(seed)`; tên khách, tên sản phẩm, giá là duy nhất để `ORDER BY` không hoà. 15 template câu hỏi chia 3 mức (mức 1 lọc `WHERE` / `ORDER BY … LIMIT`, mức 2 aggregate `COUNT/SUM/AVG/GROUP BY/HAVING`, mức 3 `JOIN` 2–3 bảng), mỗi template có `ref_sql`. Câu hỏi chỉ kèm schema, không kèm dữ liệu.
+- Snapshot B sinh từ `seed + 10000` (cùng schema, khác dữ liệu). Khi tạo task, `reset` chỉ nhận tham số làm `ref_sql` chạy được, không rỗng trên cả A và B, không hoà ở chỗ cắt `LIMIT`, và đáp án A khác B, nên model chép cứng kết quả của A luôn FAIL trên B.
+- `env.py`: `reset(seed)` tất định; `step(task, sql, snapshot)` chạy đúng một câu SQL trên DB mới trong bộ nhớ, khoá read-only (`PRAGMA query_only` + authorizer chỉ cho đọc, chặn `DELETE/DROP/UPDATE/ATTACH/PRAGMA`), timeout 2 s, không bao giờ ném exception. Thêm `task["order_matters"]` và `step()["columns"]` để verifier quyết định so thứ tự và kiểm thừa cột.
+- `tests/test_env.py`: `ref_sql` chạy đúng, không rỗng, A khác B trên seed 0–199; chặn ghi, nhiều câu lệnh, vòng lặp vô hạn, input rác. `tests/golden_tasks.json` đóng băng `reset(seed)` sau khi đã sinh dữ liệu (đổi template hay `LEVEL_WEIGHTS` thì test fail), khớp với kiểm tra `task_id` trong `score.py`.
+- Sau khi chạy thử, đề xuất giữ nguyên `LEVEL_WEIGHTS` vì mức 2 và mức 3 có pass rate gần nhau, đổi tỉ lệ không làm task khó hơn mà còn buộc sinh lại dữ liệu.
+- Dùng AI coding assistant (Claude Code) hỗ trợ viết `env.py`, `tasks.py` và test; đã đọc, chạy thử và giải thích được logic.
 
 ### Bằng chứng
 
-TODO
+- Commit: `60abc2e` (env, 15 template, snapshot B, test), `45b495c` (golden test, mục Environment trong README).
+- Chạy lại: `python -m pytest tests/ -q` (test env + verifier đều pass); xem task mẫu: `python env.py 0 5`.
+- Chấm tay: 15 dòng `reviewer = Linh` trong `data/review.csv`; tỉ lệ đồng ý: `python review_sample.py --check data/review.csv`.
 
 ## PhamLeChuan-2A202603784
 
